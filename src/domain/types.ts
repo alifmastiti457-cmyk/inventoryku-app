@@ -135,9 +135,9 @@ export interface PengaturanAplikasi {
 
 export const PENGATURAN_DEFAULT: PengaturanAplikasi = {
   namaGudang: "Gudang Utama",
-  namaAdmin: "Raka Pratama",
+  namaAdmin: "Admin",
   jabatanAdmin: "Admin Gudang",
-  emailAdmin: "raka@inventoriku.id",
+  emailAdmin: "admin@inventoriku.id",
   batasStokMinimumDefault: 10,
   periodeDefault: "30d",
 };

@@ -199,6 +199,27 @@ export const createLocalStorageInventoryRepository =
         }
         const parsed: unknown = JSON.parse(raw);
         if (isValidSettings(parsed)) {
+          if (
+            parsed.namaAdmin === "Raka Pratama" ||
+            parsed.emailAdmin === "raka@inventoriku.id"
+          ) {
+            const diperbarui: PengaturanAplikasi = {
+              ...parsed,
+              namaAdmin:
+                parsed.namaAdmin === "Raka Pratama"
+                  ? "Admin"
+                  : parsed.namaAdmin,
+              emailAdmin:
+                parsed.emailAdmin === "raka@inventoriku.id"
+                  ? "admin@inventoriku.id"
+                  : parsed.emailAdmin,
+            };
+            window.localStorage.setItem(
+              SETTINGS_KEY,
+              JSON.stringify(diperbarui)
+            );
+            return diperbarui;
+          }
           return parsed;
         }
       } catch {
