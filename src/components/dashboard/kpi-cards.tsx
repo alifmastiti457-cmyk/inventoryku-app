@@ -12,6 +12,7 @@ import { cn } from "../../utils/cn";
 
 interface KpiCardsProps {
   kpi: RingkasanKpi;
+  tampilkanNilaiModal?: boolean;
 }
 
 const SparklineWave = () => (
@@ -133,13 +134,19 @@ const renderDeltaBadge = (delta: number | null, positifBagus: boolean) => {
   );
 };
 
-export const KpiCards = ({ kpi }: KpiCardsProps) => {
+export const KpiCards = ({
+  kpi,
+  tampilkanNilaiModal = true,
+}: KpiCardsProps) => {
   const totalPerhatian = kpi.jumlahSkuHabis + kpi.jumlahSkuMenipis;
 
   return (
     <section
       aria-label="Ringkasan indikator utama persediaan"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className={cn(
+        "grid grid-cols-1 gap-4 sm:grid-cols-2",
+        tampilkanNilaiModal ? "xl:grid-cols-4" : "xl:grid-cols-3"
+      )}
     >
       <article className="glass-card glass-card-interactive animate-card-in stagger-1 p-5">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -176,31 +183,33 @@ export const KpiCards = ({ kpi }: KpiCardsProps) => {
         </div>
       </article>
 
-      <article className="glass-card glass-card-interactive animate-card-in stagger-2 p-5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EDE6DD] text-[#6E1F2F]">
-            <Wallet className="h-3.5 w-3.5" />
-          </span>
-          <span>Nilai Persediaan</span>
-        </div>
+      {tampilkanNilaiModal ? (
+        <article className="glass-card glass-card-interactive animate-card-in stagger-2 p-5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EDE6DD] text-[#6E1F2F]">
+              <Wallet className="h-3.5 w-3.5" />
+            </span>
+            <span>Nilai Persediaan</span>
+          </div>
 
-        <div className="mt-3.5 flex items-end justify-between gap-2">
-          <p
-            className="text-[23px] leading-tight font-bold tracking-tight text-[#1B1416] tabular-nums"
-            data-testid="kpi-nilai-persediaan"
-          >
-            {formatRupiah(kpi.nilaiPersediaan)}
-          </p>
-          <SparklineBars />
-        </div>
+          <div className="mt-3.5 flex items-end justify-between gap-2">
+            <p
+              className="text-[23px] leading-tight font-bold tracking-tight text-[#1B1416] tabular-nums"
+              data-testid="kpi-nilai-persediaan"
+            >
+              {formatRupiah(kpi.nilaiPersediaan)}
+            </p>
+            <SparklineBars />
+          </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/60 pt-3 text-xs">
-          <span className="text-slate-500">Biaya Rata-Rata Tertimbang</span>
-          <span className="rounded-full bg-[#6E1F2F]/10 px-2 py-0.5 text-[11px] font-bold text-[#6E1F2F]">
-            IDR
-          </span>
-        </div>
-      </article>
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/60 pt-3 text-xs">
+            <span className="text-slate-500">Biaya Rata-Rata Tertimbang</span>
+            <span className="rounded-full bg-[#6E1F2F]/10 px-2 py-0.5 text-[11px] font-bold text-[#6E1F2F]">
+              IDR
+            </span>
+          </div>
+        </article>
+      ) : null}
 
       <article className="glass-card glass-card-interactive animate-card-in stagger-3 p-5">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">

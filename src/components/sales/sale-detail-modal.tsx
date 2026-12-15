@@ -10,11 +10,13 @@ import { useEscapeKey } from "../../hooks/use-escape-key";
 interface SaleDetailModalProps {
   onTutup: () => void;
   penjualan: Penjualan | null;
+  tampilkanLabaModal?: boolean;
 }
 
 export const SaleDetailModal = ({
   penjualan,
   onTutup,
+  tampilkanLabaModal = true,
 }: SaleDetailModalProps) => {
   useEscapeKey(penjualan !== null, onTutup);
 
@@ -111,8 +113,10 @@ export const SaleDetailModal = ({
                           {item.namaProduk}
                         </p>
                         <p className="font-mono text-[11px] text-slate-400">
-                          {item.sku} • Modal{" "}
-                          {formatRupiah(item.hargaModalSatuan)}
+                          {item.sku}
+                          {tampilkanLabaModal
+                            ? ` • Modal ${formatRupiah(item.hargaModalSatuan)}`
+                            : ""}
                         </p>
                       </td>
                       <td className="px-3 py-3 text-right font-semibold text-slate-800 tabular-nums">
@@ -152,37 +156,42 @@ export const SaleDetailModal = ({
                 </span>
               </div>
 
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-semibold text-slate-800">
-                    Total Harga Modal (HPP)
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Modal pokok barang berdasarkan Biaya Rata-Rata Tertimbang
-                  </p>
-                </div>
-                <span className="font-semibold whitespace-nowrap text-slate-700 tabular-nums">
-                  {formatRupiah(totalHpp)}
-                </span>
-              </div>
+              {tampilkanLabaModal ? (
+                <>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="font-semibold text-slate-800">
+                        Total Harga Modal (HPP)
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Modal pokok barang berdasarkan Biaya Rata-Rata
+                        Tertimbang
+                      </p>
+                    </div>
+                    <span className="font-semibold whitespace-nowrap text-slate-700 tabular-nums">
+                      {formatRupiah(totalHpp)}
+                    </span>
+                  </div>
 
-              <div className="flex items-start justify-between gap-4 border-t border-slate-200 pt-2.5">
-                <div>
-                  <p className="font-bold text-emerald-800">
-                    Estimasi Laba Kotor
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Selisih penjualan dikurangi modal barang (margin{" "}
-                    {marginPersen}%)
-                  </p>
-                </div>
-                <span
-                  className="text-base font-bold whitespace-nowrap text-emerald-700 tabular-nums"
-                  data-testid="detail-laba-kotor"
-                >
-                  {formatRupiah(estimasiLabaKotor)}
-                </span>
-              </div>
+                  <div className="flex items-start justify-between gap-4 border-t border-slate-200 pt-2.5">
+                    <div>
+                      <p className="font-bold text-emerald-800">
+                        Estimasi Laba Kotor
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Selisih penjualan dikurangi modal barang (margin{" "}
+                        {marginPersen}%)
+                      </p>
+                    </div>
+                    <span
+                      className="text-base font-bold whitespace-nowrap text-emerald-700 tabular-nums"
+                      data-testid="detail-laba-kotor"
+                    >
+                      {formatRupiah(estimasiLabaKotor)}
+                    </span>
+                  </div>
+                </>
+              ) : null}
             </div>
           </div>
 

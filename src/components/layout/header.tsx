@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   RotateCcw,
+  ScanBarcode,
   Search,
   X,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import type {
   FilterTanggal,
   MenuSidebarId,
   PengaturanAplikasi,
+  PeranPengguna,
   PresetRentangTanggal,
 } from "../../domain/types";
 import { cn } from "../../utils/cn";
@@ -58,6 +60,7 @@ interface HeaderProps {
   kataKunci: string;
   menuAktif: MenuSidebarId;
   onBukaPeringatan: () => void;
+  onBukaScanner: () => void;
   onBukaSidebarMobile: () => void;
   onKosongkanSemuaData: () => void;
   onLogout: () => void;
@@ -66,6 +69,7 @@ interface HeaderProps {
   onUbahKataKunci: (nilai: string) => void;
   onUbahRentangKustom: (mulai: string, selesai: string) => void;
   pengaturan: PengaturanAplikasi;
+  peran: PeranPengguna;
 }
 
 const REGEX_SPASI = /\s+/u;
@@ -98,6 +102,7 @@ const PRESET_OPTIONS: Array<{ id: PresetSederhana; label: string }> = [
 export const Header = ({
   menuAktif,
   pengaturan,
+  peran,
   jumlahPeringatan,
   kataKunci,
   onUbahKataKunci,
@@ -108,6 +113,7 @@ export const Header = ({
   onLogout,
   onResetDataDemo,
   onBukaSidebarMobile,
+  onBukaScanner,
   onBukaPeringatan,
 }: HeaderProps) => {
   const [popoverTanggalBuka, setPopoverTanggalBuka] = useState(false);
@@ -290,6 +296,17 @@ export const Header = ({
         </div>
 
         <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto sm:flex-1 sm:justify-end">
+          <button
+            aria-label="Scan barcode produk atau QR nota"
+            className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6E1F2F] transition-colors hover:bg-white"
+            data-testid="btn-buka-scanner"
+            onClick={onBukaScanner}
+            title="Scan Barcode / QR Nota"
+            type="button"
+          >
+            <ScanBarcode className="h-4 w-4" />
+          </button>
+
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search
               aria-hidden="true"
@@ -403,20 +420,22 @@ export const Header = ({
         </div>
 
         <div className="order-2 flex items-center gap-2 sm:order-3">
-          <button
-            aria-label="Lihat peringatan stok menipis"
-            className="glass-pill relative flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-white hover:text-[#6E1F2F]"
-            onClick={onBukaPeringatan}
-            title="Peringatan Stok Menipis"
-            type="button"
-          >
-            <Bell className="h-4 w-4" />
-            {jumlahPeringatan > 0 ? (
-              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
-                {jumlahPeringatan}
-              </span>
-            ) : null}
-          </button>
+          {peran === "admin" ? (
+            <button
+              aria-label="Lihat peringatan stok menipis"
+              className="glass-pill relative flex h-10 w-10 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-white hover:text-[#6E1F2F]"
+              onClick={onBukaPeringatan}
+              title="Peringatan Stok Menipis"
+              type="button"
+            >
+              <Bell className="h-4 w-4" />
+              {jumlahPeringatan > 0 ? (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-white">
+                  {jumlahPeringatan}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
 
           <div className="relative" ref={profilRef}>
             <button
@@ -433,10 +452,10 @@ export const Header = ({
                   className="block truncate text-xs leading-tight font-bold text-[#1B1416]"
                   data-testid="header-nama-admin"
                 >
-                  {pengaturan.namaAdmin}
+                  {peran === "kasir" ? "Kasir" : pengaturan.namaAdmin}
                 </span>
                 <span className="block truncate text-[11px] text-slate-600">
-                  {pengaturan.jabatanAdmin}
+                  {peran === "kasir" ? "Akses Kasir" : pengaturan.jabatanAdmin}
                 </span>
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
@@ -457,49 +476,58 @@ export const Header = ({
                   <p className="mt-0.5">Persistensi: Penyimpanan Lokal</p>
                 </div>
                 <div className="space-y-2">
-                  {konfirmasiKosongkan ? (
-                    <div className="rounded-2xl border border-[#6E1F2F]/25 bg-[#F6EBEE]/70 p-2.5">
-                      <p className="text-[11px] font-semibold text-[#6E1F2F]">
-                        Kosongkan semua stok & transaksi jadi 0?
-                      </p>
-                      <div className="mt-2 flex items-center gap-1.5">
+                  {peran === "admin" ? (
+                    <>
+                      {konfirmasiKosongkan ? (
+                        <div className="rounded-2xl border border-[#6E1F2F]/25 bg-[#F6EBEE]/70 p-2.5">
+                          <p className="text-[11px] font-semibold text-[#6E1F2F]">
+                            Kosongkan semua stok & transaksi jadi 0?
+                          </p>
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <button
+                              className="flex-1 rounded-full border border-[#DFD4C8] bg-white py-1.5 text-[11px] font-semibold text-[#1B1416] hover:bg-[#F8F5F0]"
+                              onClick={handleBatalKosongkan}
+                              type="button"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              className="flex-1 rounded-full bg-[#6E1F2F] py-1.5 text-[11px] font-semibold text-white hover:bg-[#571724]"
+                              data-testid="header-konfirmasi-reset-nol"
+                              onClick={handleKonfirmasiKosongkan}
+                              type="button"
+                            >
+                              Ya, Jadi 0
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
                         <button
-                          className="flex-1 rounded-full border border-[#DFD4C8] bg-white py-1.5 text-[11px] font-semibold text-[#1B1416] hover:bg-[#F8F5F0]"
-                          onClick={handleBatalKosongkan}
+                          className="flex w-full items-center justify-center gap-2 rounded-full border border-[#6E1F2F]/30 bg-[#F6EBEE]/70 px-3 py-2 text-xs font-semibold text-[#6E1F2F] transition-colors hover:bg-[#6E1F2F] hover:text-white"
+                          data-testid="header-btn-reset-nol"
+                          onClick={handleMintaKosongkan}
                           type="button"
                         >
-                          Batal
+                          <Eraser className="h-3.5 w-3.5" />
+                          <span>Reset Semua ke 0</span>
                         </button>
-                        <button
-                          className="flex-1 rounded-full bg-[#6E1F2F] py-1.5 text-[11px] font-semibold text-white hover:bg-[#571724]"
-                          data-testid="header-konfirmasi-reset-nol"
-                          onClick={handleKonfirmasiKosongkan}
-                          type="button"
-                        >
-                          Ya, Jadi 0
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      className="flex w-full items-center justify-center gap-2 rounded-full border border-[#6E1F2F]/30 bg-[#F6EBEE]/70 px-3 py-2 text-xs font-semibold text-[#6E1F2F] transition-colors hover:bg-[#6E1F2F] hover:text-white"
-                      data-testid="header-btn-reset-nol"
-                      onClick={handleMintaKosongkan}
-                      type="button"
-                    >
-                      <Eraser className="h-3.5 w-3.5" />
-                      <span>Reset Semua ke 0</span>
-                    </button>
-                  )}
+                      )}
 
-                  <button
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#6E1F2F]/30 hover:bg-[#F8F5F0] hover:text-[#6E1F2F]"
-                    onClick={handleResetDemo}
-                    type="button"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Muat Ulang Data Awal</span>
-                  </button>
+                      <button
+                        className="flex w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#6E1F2F]/30 hover:bg-[#F8F5F0] hover:text-[#6E1F2F]"
+                        onClick={handleResetDemo}
+                        type="button"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Muat Ulang Data Awal</span>
+                      </button>
+                    </>
+                  ) : (
+                    <p className="rounded-xl bg-[#F8F5F0] px-3 py-2 text-[11px] text-[#6D625D]">
+                      Mode <strong>Kasir</strong>: hanya dapat melihat stok dan
+                      mencatat penjualan.
+                    </p>
+                  )}
 
                   <button
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DFD4C8] bg-white px-3 py-2 text-xs font-semibold text-[#1B1416] transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
@@ -508,7 +536,7 @@ export const Header = ({
                     type="button"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    <span>Keluar (Logout)</span>
+                    <span>Keluar (Ganti Akun)</span>
                   </button>
                 </div>
               </div>

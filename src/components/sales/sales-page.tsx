@@ -142,15 +142,19 @@ const SaleMobileCard = ({ transaksi, onLihatDetail }: SaleTableRowProps) => {
 };
 
 interface SalesPageProps {
+  bisaEksporExcel?: boolean;
   filterTanggal: FilterTanggal;
   kataKunci: string;
   onBukaCatatPenjualan: () => void;
   onEksporExcel: () => void;
   penjualanList: Penjualan[];
   sedangEksporExcel: boolean;
+  tampilkanLabaModal?: boolean;
 }
 
 export const SalesPage = ({
+  bisaEksporExcel = true,
+  tampilkanLabaModal = true,
   penjualanList,
   filterTanggal,
   kataKunci,
@@ -199,16 +203,20 @@ export const SalesPage = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
-            data-testid="btn-ekspor-excel-penjualan"
-            disabled={sedangEksporExcel}
-            onClick={onEksporExcel}
-            type="button"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-            <span>{sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}</span>
-          </button>
+          {bisaEksporExcel ? (
+            <button
+              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
+              data-testid="btn-ekspor-excel-penjualan"
+              disabled={sedangEksporExcel}
+              onClick={onEksporExcel}
+              type="button"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+              <span>
+                {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
+              </span>
+            </button>
+          ) : null}
 
           <button
             className="btn-royal-glow inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-white"
@@ -387,6 +395,7 @@ export const SalesPage = ({
       <SaleDetailModal
         onTutup={handleTutupDetail}
         penjualan={penjualanDipilih}
+        tampilkanLabaModal={tampilkanLabaModal}
       />
     </div>
   );

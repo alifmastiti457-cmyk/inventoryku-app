@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { useCallback, useState } from "react";
-import type { MenuSidebarId } from "../../domain/types";
+import type { MenuSidebarId, PeranPengguna } from "../../domain/types";
+import { MENU_IZIN_PERAN } from "../../domain/types";
 import { cn } from "../../utils/cn";
 
 export interface ItemMenuSidebar {
@@ -179,18 +180,24 @@ interface SidebarProps {
   namaGudang: string;
   onPilihMenu: (menu: MenuSidebarId) => void;
   onTutupMobile: () => void;
+  peran: PeranPengguna;
   terbukaMobile: boolean;
 }
 
 export const Sidebar = ({
   menuAktif,
   namaGudang,
+  peran,
   onPilihMenu,
   jumlahPeringatan,
   terbukaMobile,
   onTutupMobile,
 }: SidebarProps) => {
   const [diperluasDesktop, setDiperluasDesktop] = useState(false);
+  const izinMenu = MENU_IZIN_PERAN[peran];
+  const daftarMenuTampil = DAFTAR_MENU_SIDEBAR.filter((item) =>
+    izinMenu.includes(item.id)
+  );
 
   const handlePilih = useCallback(
     (id: MenuSidebarId) => {
@@ -266,7 +273,7 @@ export const Sidebar = ({
               tampilkanLabel ? "px-3.5" : "items-center px-2"
             )}
           >
-            {DAFTAR_MENU_SIDEBAR.map((item) => (
+            {daftarMenuTampil.map((item) => (
               <SidebarNavItem
                 aktif={menuAktif === item.id}
                 diperluas={tampilkanLabel}

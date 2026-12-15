@@ -22,6 +22,7 @@ import { Sidebar } from "./components/layout/sidebar";
 import { ReportsPage } from "./components/reports/reports-page";
 import { SalesPage } from "./components/sales/sales-page";
 import { SettingsPage } from "./components/settings/settings-page";
+import { BarcodeScannerModal } from "./components/shared/barcode-scanner-modal";
 import { AddProductModal } from "./components/stock/add-product-modal";
 import { DeleteProductModal } from "./components/stock/delete-product-modal";
 import { StockListPage } from "./components/stock/stock-list-page";
@@ -54,24 +55,48 @@ import type {
   PeringatanStok,
   PresetRentangTanggal,
   Produk,
+  SesiPengguna,
   StateInventori,
   TipeMutasi,
 } from "./domain/types";
+import { MENU_IZIN_PERAN } from "./domain/types";
 import { createLocalStorageInventoryRepository } from "./repository/inventory-repository";
 import { eksporSemuaDataExcel } from "./utils/export-report";
 
 const repository = createLocalStorageInventoryRepository();
-const AUTH_SESSION_KEY = "inventoriku:auth:v1";
+const AUTH_SESSION_KEY = "inventoriku:auth:v2";
 
-const bacaStatusLogin = (): boolean => {
+const bacaSesiLogin = (): SesiPengguna | null => {
   if (typeof window === "undefined") {
-    return false;
+    return null;
   }
   try {
-    return window.sessionStorage.getItem(AUTH_SESSION_KEY) === "1";
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<SesiPengguna>;
+    if (
+      typeof parsed.username === "string" &&
+      (parsed.peran === "admin" || parsed.peran === "kasir") &&
+      typeof parsed.labelPeran === "string"
+    ) {
+      return parsed as SesiPengguna;
+    }
   } catch {
-    return false;
+    return null;
   }
+  return null;
+};
+
+const ambilNamaSapaan = (
+  peran: SesiPengguna["peran"],
+  namaAdmin: string
+): string => {
+  if (peran === "kasir") {
+    return "Kasir";
+  }
+  return namaAdmin.trim().split(" ")[0] ?? namaAdmin;
 };
 
 export const App = () => {
@@ -102,7 +127,10 @@ export const App = () => {
   const [notifikasi, setNotifikasi] = useState<string | null>(null);
   const [sedangEksporExcel, setSedangEksporExcel] = useState(false);
   const [sedangMemuatAwal, setSedangMemuatAwal] = useState(true);
-  const [sudahLogin, setSudahLogin] = useState<boolean>(bacaStatusLogin);
+  const [sesiPengguna, setSesiPengguna] = useState<SesiPengguna | null>(
+    bacaSesiLogin
+  );
+  const [modalScannerBuka, setModalScannerBuka] = useState(false);
 
   const simpanState = useCallback(
     (stateBaru: StateInventori, pesanSukses: string) => {
@@ -181,14 +209,17 @@ export const App = () => {
     setSedangMemuatAwal(false);
   }, []);
 
-  const handleLoginBerhasil = useCallback((username: string) => {
+  const handleLoginBerhasil = useCallback((sesi: SesiPengguna) => {
     try {
-      window.sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+      window.sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sesi));
     } catch {
       // Abaikan jika sessionStorage tidak tersedia
     }
-    setSudahLogin(true);
-    setNotifikasi(`Selamat datang kembali, ${username}.`);
+    setSesiPengguna(sesi);
+    setMenuAktif("dashboard");
+    setNotifikasi(
+      `Berhasil masuk sebagai ${sesi.labelPeran} (${sesi.username}).`
+    );
   }, []);
 
   const handleLogout = useCallback(() => {
@@ -197,8 +228,29 @@ export const App = () => {
     } catch {
       // Abaikan jika sessionStorage tidak tersedia
     }
-    setSudahLogin(false);
+    setSesiPengguna(null);
+    setMenuAktif("dashboard");
     setNotifikasi(null);
+  }, []);
+
+  const handleBukaScanner = useCallback(() => {
+    setModalScannerBuka(true);
+  }, []);
+
+  const handleTutupScanner = useCallback(() => {
+    setModalScannerBuka(false);
+  }, []);
+
+  const handleHasilScanBarcode = useCallback((kode: string) => {
+    setKataKunci(kode);
+    const kodeAtas = kode.toUpperCase();
+    if (kodeAtas.startsWith("PJL-")) {
+      setMenuAktif("penjualan");
+      setNotifikasi(`Hasil scan nota "${kode}" ditampilkan di Penjualan.`);
+      return;
+    }
+    setMenuAktif("produk");
+    setNotifikasi(`Hasil scan "${kode}" ditampilkan di Daftar Stok.`);
   }, []);
 
   const handlePilihPresetTanggal = useCallback(
@@ -469,24 +521,30 @@ export const App = () => {
     setNotifikasi("Katalog 30 SKU awal InventoriKu telah dimuat ulang.");
   }, []);
 
-  const namaDepanAdmin =
-    pengaturan.namaAdmin.trim().split(" ")[0] ?? pengaturan.namaAdmin;
+  const peranAktif = sesiPengguna?.peran ?? "admin";
+  const adalahAdmin = peranAktif === "admin";
+  const menuTampil: MenuSidebarId = MENU_IZIN_PERAN[peranAktif].includes(
+    menuAktif
+  )
+    ? menuAktif
+    : "dashboard";
+
+  const namaDepanAdmin = ambilNamaSapaan(peranAktif, pengaturan.namaAdmin);
   const totalSkuPerhatian =
     ringkasanKpi.jumlahSkuHabis + ringkasanKpi.jumlahSkuMenipis;
+  const labelPerhatianHero =
+    totalSkuPerhatian > 0
+      ? `${totalSkuPerhatian} SKU perlu perhatian`
+      : "Semua stok aman";
 
-  let kontenUtama: ReactNode = null;
-  if (menuAktif === "dashboard") {
-    kontenUtama = (
+  const petaHalaman: Record<MenuSidebarId, ReactNode> = {
+    dashboard: (
       <>
         <div className="animate-hero-in flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/75 px-3 py-1 text-[11px] font-semibold text-[#1B1416] shadow-2xs ring-1 ring-white/90 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[#6E1F2F]" />
-              <span>
-                {totalSkuPerhatian > 0
-                  ? `${totalSkuPerhatian} SKU perlu perhatian`
-                  : "Semua stok aman"}
-              </span>
+              <span>{labelPerhatianHero}</span>
               <span className="text-slate-300">•</span>
               <span className="font-medium text-slate-500">
                 Periode {formatTanggalSedang(filterTanggal.mulai)} –{" "}
@@ -513,27 +571,31 @@ export const App = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
-              data-testid="btn-ekspor-excel-dashboard"
-              disabled={sedangEksporExcel}
-              onClick={handleEksporSemuaExcel}
-              type="button"
-            >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-              <span>
-                {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
-              </span>
-            </button>
+            {adalahAdmin ? (
+              <>
+                <button
+                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
+                  data-testid="btn-ekspor-excel-dashboard"
+                  disabled={sedangEksporExcel}
+                  onClick={handleEksporSemuaExcel}
+                  type="button"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+                  <span>
+                    {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
+                  </span>
+                </button>
 
-            <button
-              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white"
-              onClick={handleBukaModalMutasiDefault}
-              type="button"
-            >
-              <ArrowLeftRight className="h-4 w-4 text-[#6E1F2F]" />
-              <span>Catat Mutasi</span>
-            </button>
+                <button
+                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white"
+                  onClick={handleBukaModalMutasiDefault}
+                  type="button"
+                >
+                  <ArrowLeftRight className="h-4 w-4 text-[#6E1F2F]" />
+                  <span>Catat Mutasi</span>
+                </button>
+              </>
+            ) : null}
 
             <button
               className="btn-royal-glow inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-white"
@@ -546,7 +608,7 @@ export const App = () => {
           </div>
         </div>
 
-        <KpiCards kpi={ringkasanKpi} />
+        <KpiCards kpi={ringkasanKpi} tampilkanNilaiModal={adalahAdmin} />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-7">
@@ -567,10 +629,10 @@ export const App = () => {
           onUbahFilterTipe={setFilterTipeMutasi}
         />
       </>
-    );
-  } else if (menuAktif === "produk") {
-    kontenUtama = (
+    ),
+    produk: (
       <StockListPage
+        bisaEditStok={adalahAdmin}
         kataKunci={kataKunci}
         onBukaTambahProduk={handleBukaModalTambahProduk}
         onEksporExcel={handleEksporSemuaExcel}
@@ -581,9 +643,8 @@ export const App = () => {
         produkList={state.produk}
         sedangEksporExcel={sedangEksporExcel}
       />
-    );
-  } else if (menuAktif === "mutasi") {
-    kontenUtama = (
+    ),
+    mutasi: (
       <TransactionRecordingPage
         kataKunci={kataKunci}
         mutasiList={state.mutasi}
@@ -592,9 +653,8 @@ export const App = () => {
         onCatatPenjualan={handleSimpanPenjualan}
         produkList={state.produk}
       />
-    );
-  } else if (menuAktif === "laporan") {
-    kontenUtama = (
+    ),
+    laporan: (
       <ReportsPage
         filterTanggal={filterTanggal}
         laporan={laporanPersediaan}
@@ -605,29 +665,28 @@ export const App = () => {
         onUbahRentangKustom={handleUbahRentangKustom}
         produkList={state.produk}
       />
-    );
-  } else if (menuAktif === "penjualan") {
-    kontenUtama = (
+    ),
+    penjualan: (
       <SalesPage
+        bisaEksporExcel={adalahAdmin}
         filterTanggal={filterTanggal}
         kataKunci={kataKunci}
         onBukaCatatPenjualan={handleBukaModalPenjualan}
         onEksporExcel={handleEksporSemuaExcel}
         penjualanList={state.penjualan}
         sedangEksporExcel={sedangEksporExcel}
+        tampilkanLabaModal={adalahAdmin}
       />
-    );
-  } else if (menuAktif === "peringatan") {
-    kontenUtama = (
+    ),
+    peringatan: (
       <LowStockPage
         onRestokCepat={handleRestokCepat}
         onRestokMassal={handleRestokMassal}
         onUbahBatasMinimum={handleUbahBatasMinimum}
         peringatanList={peringatanTerfilter}
       />
-    );
-  } else if (menuAktif === "pengaturan") {
-    kontenUtama = (
+    ),
+    pengaturan: (
       <SettingsPage
         onEksporExcel={handleEksporSemuaExcel}
         onKosongkanSemuaData={handleKosongkanSemuaData}
@@ -640,8 +699,10 @@ export const App = () => {
         sedangEksporExcel={sedangEksporExcel}
         stateInventori={state}
       />
-    );
-  }
+    ),
+  };
+
+  const kontenUtama = petaHalaman[menuTampil];
 
   if (sedangMemuatAwal) {
     return (
@@ -653,7 +714,7 @@ export const App = () => {
     );
   }
 
-  if (!sudahLogin) {
+  if (!sesiPengguna) {
     return (
       <LoginScreen
         namaGudang={pengaturan.namaGudang}
@@ -666,10 +727,11 @@ export const App = () => {
     <div className="ambient-canvas flex min-h-screen text-[#1B1416]">
       <Sidebar
         jumlahPeringatan={semuaPeringatan.length}
-        menuAktif={menuAktif}
+        menuAktif={menuTampil}
         namaGudang={pengaturan.namaGudang}
         onPilihMenu={setMenuAktif}
         onTutupMobile={handleTutupSidebarMobile}
+        peran={peranAktif}
         terbukaMobile={sidebarMobileBuka}
       />
 
@@ -678,8 +740,9 @@ export const App = () => {
           filterTanggal={filterTanggal}
           jumlahPeringatan={semuaPeringatan.length}
           kataKunci={kataKunci}
-          menuAktif={menuAktif}
+          menuAktif={menuTampil}
           onBukaPeringatan={handleBukaPeringatan}
+          onBukaScanner={handleBukaScanner}
           onBukaSidebarMobile={handleBukaSidebarMobile}
           onKosongkanSemuaData={handleKosongkanSemuaData}
           onLogout={handleLogout}
@@ -688,11 +751,12 @@ export const App = () => {
           onUbahKataKunci={setKataKunci}
           onUbahRentangKustom={handleUbahRentangKustom}
           pengaturan={pengaturan}
+          peran={peranAktif}
         />
 
         <main
           className="mx-auto w-full max-w-[1440px] flex-1 space-y-6 px-4 pt-3 pb-10 lg:px-8"
-          key={menuAktif}
+          key={menuTampil}
         >
           {notifikasi ? (
             <div
@@ -746,6 +810,12 @@ export const App = () => {
         onBatal={handleBatalHapusProduk}
         onKonfirmasiHapus={handleKonfirmasiHapusProduk}
         produk={produkAkanDihapus}
+      />
+
+      <BarcodeScannerModal
+        onHasilScan={handleHasilScanBarcode}
+        onTutup={handleTutupScanner}
+        terbuka={modalScannerBuka}
       />
     </div>
   );

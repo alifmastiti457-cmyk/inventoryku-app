@@ -97,6 +97,7 @@ const StatusPillButton = ({
 };
 
 interface StockRowProps {
+  bisaEditStok: boolean;
   onHapusProduk: (produk: Produk) => void;
   onKurangiStok: (produk: Produk) => void;
   onTambahStok: (produk: Produk) => void;
@@ -104,6 +105,7 @@ interface StockRowProps {
 }
 
 const StockRow = ({
+  bisaEditStok,
   produk,
   onTambahStok,
   onKurangiStok,
@@ -159,9 +161,11 @@ const StockRow = ({
         <p className="text-sm font-semibold text-[#1B1416] tabular-nums">
           {formatRupiah(produk.hargaJual)}
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-          HPP {formatRupiah(produk.hargaModalRataRata)}
-        </p>
+        {bisaEditStok ? (
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            HPP {formatRupiah(produk.hargaModalRataRata)}
+          </p>
+        ) : null}
       </td>
 
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
@@ -171,9 +175,11 @@ const StockRow = ({
             {produk.satuan}
           </span>
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-          Nilai {formatRupiah(produk.stok * produk.hargaModalRataRata)}
-        </p>
+        {bisaEditStok ? (
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            Nilai {formatRupiah(produk.stok * produk.hargaModalRataRata)}
+          </p>
+        ) : null}
       </td>
 
       <td className="px-4 py-3.5 align-middle">
@@ -190,51 +196,54 @@ const StockRow = ({
         </span>
       </td>
 
-      <td className="px-5 py-3.5 text-right align-middle">
-        <div className="inline-flex items-center justify-end gap-1.5">
-          <button
-            aria-label={`Tambah stok ${produk.nama}`}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
-            onClick={handleTambah}
-            title="Tambah stok manual (Barang Masuk)"
-            type="button"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Tambah</span>
-          </button>
+      {bisaEditStok ? (
+        <td className="px-5 py-3.5 text-right align-middle">
+          <div className="inline-flex items-center justify-end gap-1.5">
+            <button
+              aria-label={`Tambah stok ${produk.nama}`}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
+              onClick={handleTambah}
+              title="Tambah stok manual (Barang Masuk)"
+              type="button"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Tambah</span>
+            </button>
 
-          <button
-            aria-label={`Kurangi stok ${produk.nama}`}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-orange-200 bg-orange-50/70 px-2.5 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-orange-50/70 disabled:hover:text-orange-700"
-            disabled={produk.stok === 0}
-            onClick={handleKurang}
-            title={
-              produk.stok === 0
-                ? "Stok sudah 0, tidak dapat dikurangi"
-                : "Kurangi stok manual (Barang Keluar)"
-            }
-            type="button"
-          >
-            <Minus className="h-3.5 w-3.5" />
-            <span>Kurang</span>
-          </button>
+            <button
+              aria-label={`Kurangi stok ${produk.nama}`}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-orange-200 bg-orange-50/70 px-2.5 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-orange-50/70 disabled:hover:text-orange-700"
+              disabled={produk.stok === 0}
+              onClick={handleKurang}
+              title={
+                produk.stok === 0
+                  ? "Stok sudah 0, tidak dapat dikurangi"
+                  : "Kurangi stok manual (Barang Keluar)"
+              }
+              type="button"
+            >
+              <Minus className="h-3.5 w-3.5" />
+              <span>Kurang</span>
+            </button>
 
-          <button
-            aria-label={`Hapus ${produk.nama}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-            onClick={handleHapus}
-            title="Hapus item dari daftar stok"
-            type="button"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </td>
+            <button
+              aria-label={`Hapus ${produk.nama}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+              onClick={handleHapus}
+              title="Hapus item dari daftar stok"
+              type="button"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </td>
+      ) : null}
     </tr>
   );
 };
 
 const StockMobileCard = ({
+  bisaEditStok,
   produk,
   onTambahStok,
   onKurangiStok,
@@ -298,9 +307,11 @@ const StockMobileCard = ({
           <p className="mt-0.5 text-sm font-bold text-[#1B1416] tabular-nums">
             {formatRupiah(produk.hargaJual)}
           </p>
-          <p className="text-[11px] text-slate-500 tabular-nums">
-            HPP {formatRupiah(produk.hargaModalRataRata)}
-          </p>
+          {bisaEditStok ? (
+            <p className="text-[11px] text-slate-500 tabular-nums">
+              HPP {formatRupiah(produk.hargaModalRataRata)}
+            </p>
+          ) : null}
         </div>
 
         <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
@@ -319,40 +330,43 @@ const StockMobileCard = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
-          onClick={handleTambah}
-          type="button"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Tambah</span>
-        </button>
+      {bisaEditStok ? (
+        <div className="flex items-center gap-2">
+          <button
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
+            onClick={handleTambah}
+            type="button"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Tambah</span>
+          </button>
 
-        <button
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
-          disabled={produk.stok === 0}
-          onClick={handleKurang}
-          type="button"
-        >
-          <Minus className="h-3.5 w-3.5" />
-          <span>Kurang</span>
-        </button>
+          <button
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+            disabled={produk.stok === 0}
+            onClick={handleKurang}
+            type="button"
+          >
+            <Minus className="h-3.5 w-3.5" />
+            <span>Kurang</span>
+          </button>
 
-        <button
-          aria-label={`Hapus ${produk.nama}`}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-          onClick={handleHapus}
-          type="button"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-      </div>
+          <button
+            aria-label={`Hapus ${produk.nama}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            onClick={handleHapus}
+            type="button"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 };
 
 interface StockListPageProps {
+  bisaEditStok?: boolean;
   kataKunci: string;
   onBukaTambahProduk: () => void;
   onEksporExcel: () => void;
@@ -365,6 +379,7 @@ interface StockListPageProps {
 }
 
 export const StockListPage = ({
+  bisaEditStok = true,
   produkList,
   kataKunci,
   onUbahKataKunci,
@@ -461,11 +476,18 @@ export const StockListPage = ({
           </h1>
           <p className="mt-1 text-sm text-slate-500 tabular-nums">
             {formatAngka(produkList.length)} SKU aktif •{" "}
-            {formatAngka(ringkasanStatus.totalUnit)} total unit • Nilai
-            persediaan{" "}
-            <strong className="text-[#1B1416]">
-              {formatRupiah(ringkasanStatus.nilaiTotal)}
-            </strong>
+            {formatAngka(ringkasanStatus.totalUnit)} total unit
+            {bisaEditStok ? (
+              <>
+                {" "}
+                • Nilai persediaan{" "}
+                <strong className="text-[#1B1416]">
+                  {formatRupiah(ringkasanStatus.nilaiTotal)}
+                </strong>
+              </>
+            ) : (
+              " • Mode lihat stok (Kasir)"
+            )}
           </p>
         </div>
 
@@ -501,24 +523,30 @@ export const StockListPage = ({
             label="Habis"
             onSelect={setStatusAktif}
           />
-          <button
-            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
-            data-testid="btn-ekspor-excel-stok"
-            disabled={sedangEksporExcel}
-            onClick={onEksporExcel}
-            type="button"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
-            <span>{sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}</span>
-          </button>
-          <button
-            className="btn-royal-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white"
-            onClick={onBukaTambahProduk}
-            type="button"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Tambah Produk Baru</span>
-          </button>
+          {bisaEditStok ? (
+            <>
+              <button
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
+                data-testid="btn-ekspor-excel-stok"
+                disabled={sedangEksporExcel}
+                onClick={onEksporExcel}
+                type="button"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                <span>
+                  {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
+                </span>
+              </button>
+              <button
+                className="btn-royal-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white"
+                onClick={onBukaTambahProduk}
+                type="button"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Tambah Produk Baru</span>
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -611,6 +639,7 @@ export const StockListPage = ({
           ) : (
             produkTerfilter.map((produk) => (
               <StockMobileCard
+                bisaEditStok={bisaEditStok}
                 key={produk.id}
                 onHapusProduk={onMintaHapusProduk}
                 onKurangiStok={onKurangiStokProduk}
@@ -631,7 +660,9 @@ export const StockListPage = ({
                 <th className="px-4 py-3 text-right">Harga Satuan</th>
                 <th className="px-4 py-3 text-right">Jumlah Stok</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Aksi Cepat</th>
+                {bisaEditStok ? (
+                  <th className="px-5 py-3 text-right">Aksi Cepat</th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -655,6 +686,7 @@ export const StockListPage = ({
               ) : (
                 produkTerfilter.map((produk) => (
                   <StockRow
+                    bisaEditStok={bisaEditStok}
                     key={produk.id}
                     onHapusProduk={onMintaHapusProduk}
                     onKurangiStok={onKurangiStokProduk}

@@ -124,6 +124,27 @@ export type MenuSidebarId =
   | "peringatan"
   | "pengaturan";
 
+export type PeranPengguna = "admin" | "kasir";
+
+export interface SesiPengguna {
+  labelPeran: string;
+  peran: PeranPengguna;
+  username: string;
+}
+
+export const MENU_IZIN_PERAN: Record<PeranPengguna, MenuSidebarId[]> = {
+  admin: [
+    "dashboard",
+    "produk",
+    "mutasi",
+    "laporan",
+    "penjualan",
+    "peringatan",
+    "pengaturan",
+  ],
+  kasir: ["dashboard", "produk", "penjualan"],
+};
+
 export interface PengaturanAplikasi {
   batasStokMinimumDefault: number;
   emailAdmin: string;
