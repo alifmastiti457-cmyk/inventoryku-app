@@ -1,0 +1,279 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    "Satoshi", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --color-ivory: #f8f5f0;
+  --color-linen: #ede6dd;
+  --color-espresso: #1b1416;
+  --color-burgundy: #6e1f2f;
+  --color-burgundy-hover: #571724;
+  --color-taupe: #9a8f89;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #1b1416;
+    scroll-padding-top: 88px;
+    background-color: #f8f5f0;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #6e1f2f;
+    outline-offset: 2px;
+  }
+}
+
+.ambient-canvas {
+  background-color: #f8f5f0;
+  background-image:
+    radial-gradient(
+      58% 48% at 14% 6%,
+      rgba(237, 230, 221, 0.85) 0%,
+      rgba(248, 245, 240, 0.35) 48%,
+      transparent 78%
+    ),
+    radial-gradient(
+      46% 42% at 88% 10%,
+      rgba(110, 31, 47, 0.055) 0%,
+      rgba(237, 230, 221, 0.35) 52%,
+      transparent 78%
+    ),
+    radial-gradient(
+      50% 44% at 78% 88%,
+      rgba(237, 230, 221, 0.72) 0%,
+      rgba(154, 143, 137, 0.08) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      40% 38% at 16% 84%,
+      rgba(110, 31, 47, 0.04) 0%,
+      transparent 72%
+    );
+}
+
+.font-editorial-accent {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  color: #6e1f2f;
+  letter-spacing: -0.01em;
+}
+
+.glass-card {
+  background: rgba(255, 253, 250, 0.92);
+  border: 1px solid rgba(222, 212, 200, 0.82);
+  border-radius: 24px;
+  box-shadow:
+    0 10px 28px -8px rgba(27, 20, 22, 0.06),
+    0 2px 6px -1px rgba(27, 20, 22, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: rgba(255, 253, 250, 0.88);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
+
+.glass-card-interactive {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease;
+}
+
+.glass-card-interactive:hover {
+  background: rgba(255, 254, 252, 0.98);
+  border-color: rgba(110, 31, 47, 0.24);
+  box-shadow:
+    0 18px 36px -12px rgba(110, 31, 47, 0.12),
+    0 6px 14px -4px rgba(27, 20, 22, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transform: translateY(-3px);
+}
+
+.glass-pill {
+  background: rgba(255, 253, 250, 0.92);
+  border: 1px solid rgba(222, 212, 200, 0.88);
+  box-shadow:
+    0 6px 18px -4px rgba(27, 20, 22, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .glass-pill {
+    background: rgba(255, 253, 250, 0.86);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+.midnight-rail {
+  background: linear-gradient(180deg, #2b161b 0%, #1b1416 48%, #130e10 100%);
+  border: 1px solid rgba(237, 230, 221, 0.14);
+  box-shadow:
+    0 20px 44px -10px rgba(27, 20, 22, 0.45),
+    0 6px 18px -4px rgba(110, 31, 47, 0.22),
+    inset 0 1px 0 rgba(248, 245, 240, 0.16);
+}
+
+.rail-orb-active {
+  color: #6e1f2f;
+  background: radial-gradient(
+    circle at 32% 28%,
+    #ffffff 0%,
+    #f8f5f0 58%,
+    #ede6dd 100%
+  );
+  box-shadow:
+    0 0 22px rgba(237, 230, 221, 0.62),
+    0 4px 14px rgba(110, 31, 47, 0.34),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95);
+}
+
+.dark-glass-card {
+  background:
+    radial-gradient(
+      90% 60% at 86% 0%,
+      rgba(110, 31, 47, 0.44) 0%,
+      transparent 66%
+    ),
+    radial-gradient(
+      70% 60% at 0% 100%,
+      rgba(154, 143, 137, 0.16) 0%,
+      transparent 62%
+    ),
+    linear-gradient(155deg, #2d161d 0%, #1b1416 54%, #120d0f 100%);
+  border: 1px solid rgba(237, 230, 221, 0.14);
+  border-radius: 26px;
+  box-shadow:
+    0 22px 48px -12px rgba(27, 20, 22, 0.46),
+    0 6px 18px -6px rgba(110, 31, 47, 0.26),
+    inset 0 1px 0 rgba(248, 245, 240, 0.15);
+}
+
+.btn-royal-glow {
+  background: linear-gradient(135deg, #832639 0%, #6e1f2f 100%);
+  box-shadow:
+    0 8px 22px -6px rgba(110, 31, 47, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.btn-royal-glow:disabled {
+  color: #6d625d;
+  cursor: not-allowed;
+  background: #ede6dd;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.btn-royal-glow:hover:not(:disabled) {
+  box-shadow:
+    0 12px 26px -6px rgba(110, 31, 47, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-royal-glow:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.modal-glass-panel {
+  background: rgba(253, 251, 248, 0.98);
+  border: 1px solid rgba(222, 212, 200, 0.9);
+  border-radius: 26px;
+  box-shadow:
+    0 28px 60px -12px rgba(27, 20, 22, 0.36),
+    0 8px 20px -6px rgba(27, 20, 22, 0.16);
+  animation: modal-pop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modal-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-blur-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes card-rise-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-hero-in {
+  animation: hero-blur-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-in {
+  animation: card-rise-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 {
+  animation-delay: 45ms;
+}
+.stagger-2 {
+  animation-delay: 90ms;
+}
+.stagger-3 {
+  animation-delay: 135ms;
+}
+.stagger-4 {
+  animation-delay: 180ms;
+}
+.stagger-5 {
+  animation-delay: 225ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-in,
+  .animate-card-in,
+  .modal-glass-panel {
+    animation: none;
+  }
+  .glass-card-interactive:hover,
+  .btn-royal-glow:hover:not(:disabled),
+  .btn-royal-glow:active:not(:disabled) {
+    transform: none;
+  }
+}

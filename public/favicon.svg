@@ -1,0 +1,7 @@
+<svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <title>InventoriKu</title>
+  <rect fill="#1B1416" height="48" rx="12" width="48" />
+  <path d="M24 11L36 17.5V30.5L24 37L12 30.5V17.5L24 11Z" fill="#6E1F2F" />
+  <path d="M24 11L36 17.5L24 24L12 17.5L24 11Z" fill="#EDE6DD" />
+  <path d="M24 24V37L12 30.5V17.5L24 24Z" fill="#8C2B3F" />
+</svg>

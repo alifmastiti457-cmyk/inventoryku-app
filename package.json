@@ -1,0 +1,43 @@
+{
+  "name": "inventoryku-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b && vite build",
+    "build:html": "node scripts/build-standalone-html.mjs",
+    "build:pages": "tsc -b && vite build --config vite.pages.config.ts",
+    "check": "ultracite check",
+    "deploy": "cf deploy",
+    "dev": "vite",
+    "fix": "ultracite fix",
+    "lint": "ultracite check",
+    "preview": "vite preview",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "write-excel-file": "^4.1.13"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "cf": "^1.1.0",
+    "typescript": "~7.0.2",
+    "ultracite": "8.3.2",
+    "vite": "^8.4.0"
+  }
+}
