@@ -1,0 +1,18 @@
+# InventoriKu
+
+> Aplikasi web dashboard manajemen persediaan (stok gudang & penjualan) berbasis React + TypeScript dengan penyimpanan lokal di browser, hak akses Admin & Kasir, pemindai barcode/QR kamera, kirim cepat WhatsApp, serta ekspor laporan Excel (4-sheet) dan PDF.
+
+## Fitur Utama
+
+- **Dashboard**: 4 KPI utama (Total Stok, Nilai Persediaan, Barang Masuk, Barang Keluar), grafik tren pergerakan stok harian, daftar peringatan stok menipis, dan log mutasi terbaru.
+- **Daftar Stok**: Katalog produk dengan foto, pencarian & filter kategori, status stok (Aman/Menipis/Habis), serta aksi cepat penyesuaian stok.
+- **Log Mutasi**: Pencatatan barang masuk/keluar real-time yang otomatis memperbarui stok dan valuasi biaya rata-rata tertimbang.
+- **Penjualan**: Pencatatan transaksi penjualan yang memotong stok otomatis, menampilkan nota & QR, serta tombol kirim struk ke WhatsApp.
+- **Peringatan Stok**: Daftar barang habis dan menipis dengan saran restok dan tombol kirim ringkasan ke WhatsApp.
+- **Laporan**: Filter periode, komposisi nilai persediaan per kategori, serta ekspor ke Excel (.xlsx) dan PDF.
+- **Pengaturan**: Profil pengguna, konfigurasi nama gudang, nomor WhatsApp notifikasi, serta cadangkan/pulihkan data.
+
+## Tautan
+
+- [Aplikasi Utama](https://inventoryku-app.wni.workers.dev/)
+- [Repositori & Buku Panduan](https://github.com/alifmastiti457-cmyk/inventoryku-app)

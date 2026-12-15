@@ -50,17 +50,19 @@ export const LoadingScreen = ({
   }
 
   return (
-    <div
-      aria-busy="true"
-      aria-label="Memuat aplikasi InventoriKu"
+    <main
       className={cn(
         "ambient-canvas fixed inset-0 z-50 flex flex-col items-center justify-center px-6 transition-all duration-350 ease-out",
         keluar ? "pointer-events-none scale-[1.015] opacity-0" : "opacity-100"
       )}
       data-testid="loading-screen"
-      role="status"
     >
-      <div className="glass-card animate-hero-in flex w-full max-w-sm flex-col items-center px-8 py-9 text-center">
+      <div
+        aria-busy="true"
+        aria-label="Memuat aplikasi InventoriKu"
+        className="glass-card animate-hero-in flex w-full max-w-sm flex-col items-center px-8 py-9 text-center"
+        role="status"
+      >
         <div className="relative flex items-center justify-center">
           <span
             aria-hidden="true"
@@ -94,6 +96,6 @@ export const LoadingScreen = ({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };

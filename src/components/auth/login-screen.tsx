@@ -122,7 +122,7 @@ export const LoginScreen = ({
   };
 
   return (
-    <div
+    <main
       className="ambient-canvas flex min-h-screen items-center justify-center px-4 py-10 text-[#1B1416]"
       data-testid="login-screen"
     >
@@ -152,11 +152,11 @@ export const LoginScreen = ({
             <div className="relative">
               <User
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9A8F89]"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#786D68]"
               />
               <input
                 autoComplete="username"
-                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#1B1416] placeholder:text-[#9A8F89] focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#1B1416] placeholder:text-[#786D68] focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
                 data-testid="input-login-username"
                 id="login-username"
                 onChange={handleUbahUsername}
@@ -178,11 +178,11 @@ export const LoginScreen = ({
             <div className="relative">
               <Lock
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9A8F89]"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#786D68]"
               />
               <input
                 autoComplete="current-password"
-                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2.5 pr-10 pl-10 text-sm text-[#1B1416] placeholder:text-[#9A8F89] focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2.5 pr-10 pl-10 text-sm text-[#1B1416] placeholder:text-[#786D68] focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
                 data-testid="input-login-password"
                 id="login-password"
                 onChange={handleUbahPassword}
@@ -197,7 +197,7 @@ export const LoginScreen = ({
                     ? "Sembunyikan password"
                     : "Tampilkan password"
                 }
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-[#9A8F89] transition-colors hover:text-[#6E1F2F]"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-[#786D68] transition-colors hover:text-[#6E1F2F]"
                 onClick={handleTogglePassword}
                 type="button"
               >
@@ -283,6 +283,6 @@ export const LoginScreen = ({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
