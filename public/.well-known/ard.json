@@ -1,14 +1,15 @@
 {
-  "version": "1.0",
-  "name": "InventoriKu",
-  "description": "Aplikasi web manajemen stok gudang dan penjualan dengan hak akses Admin & Kasir, pemindai barcode/QR, kirim cepat WhatsApp, serta ekspor Excel dan PDF.",
-  "url": "https://inventoryku-app.wni.workers.dev/",
-  "resources": [
+  "entries": [
     {
-      "name": "llms-txt",
-      "type": "llms.txt",
+      "identifier": "urn:air:inventoryku-app.wni.workers.dev:docs:llms-txt",
+      "displayName": "InventoriKu Documentation",
+      "description": "Ringkasan fitur dan panduan penggunaan aplikasi dashboard manajemen stok gudang dan penjualan InventoriKu.",
+      "type": "text/markdown",
       "url": "https://inventoryku-app.wni.workers.dev/llms.txt",
-      "description": "Ringkasan fitur dan panduan penggunaan aplikasi InventoriKu dalam format Markdown."
+      "representativeQueries": [
+        "Bagaimana cara mengelola stok barang masuk dan keluar di InventoriKu?",
+        "Bagaimana cara memindai barcode produk dan mengekspor laporan Excel di InventoriKu?"
+      ]
     }
   ]
 }
