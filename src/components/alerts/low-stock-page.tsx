@@ -271,6 +271,89 @@ const AlertTableRow = ({
   );
 };
 
+const AlertMobileCard = ({
+  item,
+  terpilih,
+  onTogglePilih,
+  onRestokCepat,
+}: Omit<AlertTableRowProps, "onUbahBatasMinimum">) => {
+  const habis = item.status === "habis";
+
+  const handleToggleCheckbox = useCallback(() => {
+    onTogglePilih(item.produk.id);
+  }, [item.produk.id, onTogglePilih]);
+
+  const handleRestok = useCallback(() => {
+    onRestokCepat(item);
+  }, [item, onRestokCepat]);
+
+  return (
+    <article className={cn("space-y-3 p-4", terpilih ? "bg-[#F6EBEE]/45" : "")}>
+      <div className="flex items-start gap-3">
+        <input
+          aria-label={`Pilih ${item.produk.nama} untuk restok massal`}
+          checked={terpilih}
+          className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#6E1F2F]"
+          onChange={handleToggleCheckbox}
+          type="checkbox"
+        />
+        <ProductThumbnail alt={item.produk.nama} src={item.produk.gambarUrl} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                "rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                habis
+                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                  : "border-amber-200 bg-amber-50 text-amber-800"
+              )}
+            >
+              {habis ? "Habis" : "Menipis"}
+            </span>
+            <span className="font-mono text-[11px] text-slate-500">
+              {item.produk.sku}
+            </span>
+          </div>
+          <p className="mt-1 truncate text-sm font-bold text-[#1B1416]">
+            {item.produk.nama}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2 text-xs">
+        <div>
+          <p className="text-[10px] font-semibold text-slate-500 uppercase">
+            Stok / Batas Min.
+          </p>
+          <p className="font-bold text-[#1B1416] tabular-nums">
+            <span className={habis ? "text-rose-600" : "text-amber-700"}>
+              {formatAngka(item.produk.stok)}
+            </span>{" "}
+            / {formatAngka(item.produk.batasStokMinimum)} {item.produk.satuan}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold text-slate-500 uppercase">
+            Saran Restok
+          </p>
+          <p className="font-bold text-[#6E1F2F] tabular-nums">
+            +{formatAngka(item.rekomendasiRestok)} {item.produk.satuan}
+          </p>
+        </div>
+      </div>
+
+      <button
+        className="btn-royal-glow inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-white"
+        onClick={handleRestok}
+        type="button"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        <span>Restok Cepat</span>
+      </button>
+    </article>
+  );
+};
+
 interface LowStockPageProps {
   onRestokCepat: (item: PeringatanStok) => void;
   onRestokMassal: (items: Array<{ produkId: string; jumlah: number }>) => void;
@@ -479,7 +562,31 @@ export const LowStockPage = ({
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-[#EDE6DD] md:hidden">
+          {daftarTerfilter.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
+              <p className="mt-3 text-sm font-semibold text-slate-800">
+                Semua stok dalam kondisi aman
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Tidak ada SKU yang berstatus habis atau menipis pada filter ini.
+              </p>
+            </div>
+          ) : (
+            daftarTerfilter.map((item) => (
+              <AlertMobileCard
+                item={item}
+                key={item.produk.id}
+                onRestokCepat={onRestokCepat}
+                onTogglePilih={handleTogglePilih}
+                terpilih={terpilihValid.includes(item.produk.id)}
+              />
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-100 bg-[#F8F5F0]/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">

@@ -132,7 +132,79 @@ export const MutationLogTable = ({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-[#EDE6DD] md:hidden">
+        {barisTampil.length === 0 ? (
+          <div className="px-5 py-12 text-center text-sm text-slate-500">
+            Tidak ada log mutasi pada rentang tanggal dan filter yang dipilih.
+          </div>
+        ) : (
+          barisTampil.map((baris) => {
+            const masuk = baris.tipe === "masuk";
+            return (
+              <article className="space-y-2.5 p-4" key={baris.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#1B1416]">
+                      {baris.namaProduk}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      {baris.kodeReferensi} •{" "}
+                      {formatWaktuMutasi(baris.dibuatPada)}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                      masuk
+                        ? "bg-emerald-500/12 text-emerald-700"
+                        : "bg-orange-500/12 text-orange-700"
+                    )}
+                  >
+                    {masuk ? (
+                      <ArrowDownLeft className="h-3 w-3" />
+                    ) : (
+                      <ArrowUpRight className="h-3 w-3" />
+                    )}
+                    <span>
+                      {masuk ? "+" : "-"}
+                      {formatAngka(baris.jumlah)}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2 text-xs">
+                  <div>
+                    <p className="text-[10px] font-semibold text-slate-500 uppercase">
+                      Stok Sesudah
+                    </p>
+                    <p className="font-bold text-[#1B1416] tabular-nums">
+                      {formatAngka(baris.stokSesudah)}{" "}
+                      <span className="font-normal text-slate-500">
+                        (dari {formatAngka(baris.stokSebelum)})
+                      </span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-semibold text-slate-500 uppercase">
+                      Nilai Modal
+                    </p>
+                    <p className="font-bold text-[#1B1416] tabular-nums">
+                      {formatRupiah(baris.totalNilaiModal)}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-500">
+                  {LABEL_ALASAN_MUTASI[baris.alasan]}
+                  {baris.catatan ? ` • ${baris.catatan}` : ""}
+                </p>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[780px] border-collapse text-left">
           <thead>
             <tr className="border-b border-slate-200/60 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
