@@ -1,6 +1,7 @@
-import { Camera, ScanBarcode, Search, X } from "lucide-react";
+import type { Html5Qrcode as Html5QrcodeInstance } from "html5-qrcode";
+import { Camera, ImageUp, ScanBarcode, Search, X } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useEscapeKey } from "../../hooks/use-escape-key";
 
 interface BarcodeScannerModalProps {
@@ -9,56 +10,58 @@ interface BarcodeScannerModalProps {
   terbuka: boolean;
 }
 
-interface DetectedBarcode {
-  rawValue?: string;
-}
-
-interface BarcodeDetectorInstance {
-  detect: (source: HTMLVideoElement) => Promise<DetectedBarcode[]>;
-}
-
-interface BarcodeDetectorCtor {
-  new (options?: { formats?: string[] }): BarcodeDetectorInstance;
-}
-
-const FORMAT_BARCODE = [
-  "ean_13",
-  "ean_8",
-  "code_128",
-  "code_39",
-  "upc_a",
-  "upc_e",
-  "qr_code",
-];
-
-const ambilBarcodeDetector = (): BarcodeDetectorCtor | null => {
-  const win = window as unknown as { BarcodeDetector?: BarcodeDetectorCtor };
-  return win.BarcodeDetector ?? null;
-};
-
-const hentikanStream = (stream: MediaStream | null): void => {
-  if (!stream) {
+const hentikanScanner = async (
+  scanner: Html5QrcodeInstance | null
+): Promise<void> => {
+  if (!scanner) {
     return;
   }
-  for (const track of stream.getTracks()) {
-    track.stop();
+  try {
+    if (scanner.isScanning) {
+      await scanner.stop();
+    }
+  } catch {
+    // Abaikan error saat menghentikan kamera yang sudah mati
+  }
+  try {
+    scanner.clear();
+  } catch {
+    // Abaikan error pembersihan DOM
   }
 };
 
-const pindaiFrameVideo = async (
-  detector: BarcodeDetectorInstance,
-  videoEl: HTMLVideoElement | null
-): Promise<string | null> => {
-  if (!videoEl || videoEl.readyState < 2) {
-    return null;
-  }
+const mulaiKameraTerbaik = async (
+  scanner: Html5QrcodeInstance,
+  onSukses: (teks: string) => void
+): Promise<void> => {
+  const { Html5Qrcode } = await import("html5-qrcode");
+  const config = {
+    fps: 10,
+    qrbox: { width: 240, height: 150 },
+    aspectRatio: 1.5,
+  };
+  const onGagalFrame = () => {
+    // Abaikan frame tanpa barcode
+  };
+
   try {
-    const hasil = await detector.detect(videoEl);
-    const nilai = hasil[0]?.rawValue?.trim();
-    return nilai && nilai.length > 0 ? nilai : null;
+    await scanner.start(
+      { facingMode: "environment" },
+      config,
+      onSukses,
+      onGagalFrame
+    );
+    return;
   } catch {
-    return null;
+    // Fallback ke kamera pertama (mis. webcam laptop Windows)
   }
+
+  const daftarKamera = await Html5Qrcode.getCameras();
+  const [kameraPertama] = daftarKamera;
+  if (!kameraPertama) {
+    throw new Error("Kamera tidak ditemukan");
+  }
+  await scanner.start(kameraPertama.id, config, onSukses, onGagalFrame);
 };
 
 export const BarcodeScannerModal = ({
@@ -67,13 +70,15 @@ export const BarcodeScannerModal = ({
   onHasilScan,
 }: BarcodeScannerModalProps) => {
   const [statusKamera, setStatusKamera] = useState<
-    "memuat" | "aktif" | "tidak_didukung" | "error"
+    "memuat" | "aktif" | "error"
   >("memuat");
-  const [pesanKamera, setPesanKamera] = useState(
-    "Menyalakan kamera belakang..."
-  );
+  const [pesanKamera, setPesanKamera] = useState("Menyalakan kamera...");
+  const [sedangScanFoto, setSedangScanFoto] = useState(false);
   const [kodeManual, setKodeManual] = useState("");
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const scannerRef = useRef<Html5QrcodeInstance | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const readerId = useId().replaceAll(":", "-");
+  const elemenReaderId = `inventoriku-reader-${readerId}`;
 
   useEscapeKey(terbuka, onTutup);
 
@@ -83,93 +88,133 @@ export const BarcodeScannerModal = ({
     }
 
     let aktif = true;
-    let stream: MediaStream | null = null;
-    let timerDeteksi: number | null = null;
+    let sudahTerdeteksi = false;
 
     setKodeManual("");
     setStatusKamera("memuat");
-    setPesanKamera("Menyalakan kamera belakang...");
+    setPesanKamera("Menyalakan kamera...");
 
-    const jalankanDeteksi = (detector: BarcodeDetectorInstance) => {
-      const langkah = async () => {
-        if (!aktif) {
-          return;
-        }
-        const nilai = await pindaiFrameVideo(detector, videoRef.current);
-        if (nilai && aktif) {
-          onHasilScan(nilai);
-          onTutup();
-          return;
-        }
-        if (aktif) {
-          timerDeteksi = window.setTimeout(langkah, 280);
-        }
-      };
-      timerDeteksi = window.setTimeout(langkah, 400);
-    };
-
-    const mulaiKamera = async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setStatusKamera("tidak_didukung");
-        setPesanKamera(
-          "Browser ini tidak mendukung akses kamera langsung. Gunakan kolom kode di bawah."
-        );
-        return;
-      }
-
+    const jalankan = async () => {
       try {
-        const media = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
+          "html5-qrcode"
+        );
         if (!aktif) {
-          hentikanStream(media);
           return;
         }
-        stream = media;
 
-        if (videoRef.current) {
-          videoRef.current.srcObject = media;
-          await videoRef.current.play();
+        const scanner = new Html5Qrcode(elemenReaderId, {
+          verbose: false,
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+          ],
+        });
+        scannerRef.current = scanner;
+
+        await mulaiKameraTerbaik(scanner, (teks) => {
+          const bersih = teks.trim();
+          if (!aktif || sudahTerdeteksi || bersih.length === 0) {
+            return;
+          }
+          sudahTerdeteksi = true;
+          onHasilScan(bersih);
+          onTutup();
+        });
+
+        if (!aktif) {
+          await hentikanScanner(scanner);
+          return;
         }
 
-        const DetectorCtor = ambilBarcodeDetector();
         setStatusKamera("aktif");
-        if (!DetectorCtor) {
-          setPesanKamera(
-            "Kamera aktif. Jika deteksi otomatis belum tersedia di browser ini, ketik kode di bawah."
-          );
-          return;
-        }
-
         setPesanKamera("Arahkan kamera ke barcode produk atau QR nota...");
-        jalankanDeteksi(new DetectorCtor({ formats: FORMAT_BARCODE }));
       } catch {
         if (aktif) {
           setStatusKamera("error");
           setPesanKamera(
-            "Izin kamera ditolak atau kamera tidak ditemukan. Kamu tetap bisa mengetik SKU / No. Nota di bawah."
+            "Kamera tidak tersedia atau izin ditolak. Gunakan Upload Foto Barcode atau ketik SKU di bawah."
           );
         }
       }
     };
 
-    mulaiKamera();
+    jalankan();
 
     return () => {
       aktif = false;
-      if (timerDeteksi !== null) {
-        window.clearTimeout(timerDeteksi);
-      }
-      hentikanStream(stream);
+      const instance = scannerRef.current;
+      scannerRef.current = null;
+      hentikanScanner(instance);
     };
-  }, [terbuka, onHasilScan, onTutup]);
+  }, [terbuka, elemenReaderId, onHasilScan, onTutup]);
 
   const handleUbahKodeManual = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setKodeManual(event.target.value);
     },
     []
+  );
+
+  const handlePilihFoto = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleScanFoto = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) {
+        return;
+      }
+
+      setSedangScanFoto(true);
+      setPesanKamera("Membaca barcode / QR dari gambar...");
+      try {
+        const instanceAktif = scannerRef.current;
+        if (instanceAktif?.isScanning) {
+          await instanceAktif.stop();
+        }
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
+          "html5-qrcode"
+        );
+        const scannerFoto =
+          instanceAktif ??
+          new Html5Qrcode(elemenReaderId, {
+            verbose: false,
+            formatsToSupport: [
+              Html5QrcodeSupportedFormats.QR_CODE,
+              Html5QrcodeSupportedFormats.CODE_128,
+              Html5QrcodeSupportedFormats.CODE_39,
+              Html5QrcodeSupportedFormats.EAN_13,
+              Html5QrcodeSupportedFormats.EAN_8,
+              Html5QrcodeSupportedFormats.UPC_A,
+              Html5QrcodeSupportedFormats.UPC_E,
+            ],
+          });
+        scannerRef.current = scannerFoto;
+
+        const hasil = await scannerFoto.scanFile(file, false);
+        const bersih = hasil.trim();
+        if (bersih.length > 0) {
+          onHasilScan(bersih);
+          onTutup();
+        }
+      } catch {
+        setStatusKamera("error");
+        setPesanKamera(
+          "Barcode atau QR tidak terbaca di gambar tersebut. Pastikan gambar jelas dan tidak terpotong."
+        );
+      } finally {
+        setSedangScanFoto(false);
+      }
+    },
+    [elemenReaderId, onHasilScan, onTutup]
   );
 
   const handleSubmitManual = (event: FormEvent<HTMLFormElement>) => {
@@ -212,14 +257,14 @@ export const BarcodeScannerModal = ({
               >
                 Scan Barcode & QR Nota
               </h2>
-              <p className="text-xs text-slate-500">
-                Pindai SKU produk atau kode nota transaksi via kamera HP
+              <p className="text-xs text-[#6D625D]">
+                Kamera langsung, upload foto barcode, atau ketik SKU
               </p>
             </div>
           </div>
           <button
             aria-label="Tutup modal pemindai"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-[#EDE6DD] hover:text-[#1B1416]"
+            className="rounded-lg p-1.5 text-[#6D625D] hover:bg-[#EDE6DD] hover:text-[#1B1416]"
             onClick={onTutup}
             type="button"
           >
@@ -229,27 +274,38 @@ export const BarcodeScannerModal = ({
 
         <div className="space-y-4 p-6">
           <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-[#DFD4C8] bg-[#1B1416]">
-            <video
-              className="h-full w-full object-cover"
-              muted
-              playsInline
-              ref={videoRef}
+            <div
+              className="h-full w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+              id={elemenReaderId}
             />
 
-            {statusKamera === "aktif" ? (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-6 rounded-2xl border-2 border-dashed border-[#EDE6DD]/80 shadow-[0_0_0_9999px_rgba(27,20,22,0.28)]"
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#1B1416]/85 px-6 text-center text-[#F8F5F0]">
+            {statusKamera === "aktif" ? null : (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#1B1416]/85 px-6 text-center text-[#F8F5F0]">
                 <Camera className="h-7 w-7 text-[#EDE6DD]/75" />
                 <p className="mt-2 text-xs text-[#EDE6DD]/85">{pesanKamera}</p>
               </div>
             )}
           </div>
 
-          <p className="text-center text-xs text-slate-500">{pesanKamera}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-[#6D625D]">{pesanKamera}</p>
+            <input
+              accept="image/*"
+              className="hidden"
+              onChange={handleScanFoto}
+              ref={fileInputRef}
+              type="file"
+            />
+            <button
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DFD4C8] bg-[#F8F5F0] px-3 py-1.5 text-xs font-semibold text-[#1B1416] transition-colors hover:border-[#6E1F2F] hover:text-[#6E1F2F] disabled:opacity-60"
+              disabled={sedangScanFoto}
+              onClick={handlePilihFoto}
+              type="button"
+            >
+              <ImageUp className="h-3.5 w-3.5" />
+              <span>{sedangScanFoto ? "Membaca..." : "Upload Foto"}</span>
+            </button>
+          </div>
 
           <form
             className="flex items-center gap-2"
@@ -258,10 +314,10 @@ export const BarcodeScannerModal = ({
             <div className="relative flex-1">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#786D68]"
               />
               <input
-                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2 pr-3 pl-9 text-xs text-[#1B1416] placeholder:text-slate-400 focus:border-[#6E1F2F] focus:outline-none"
+                className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2 pr-3 pl-9 text-xs text-[#1B1416] placeholder:text-[#786D68] focus:border-[#6E1F2F] focus:outline-none"
                 onChange={handleUbahKodeManual}
                 placeholder="Atau ketik SKU / No. Nota (mis. SMB-BRS-5KG)"
                 type="text"
