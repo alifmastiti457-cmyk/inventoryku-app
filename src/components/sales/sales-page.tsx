@@ -94,7 +94,7 @@ const SaleTableRow = ({ transaksi, onLihatDetail }: SaleTableRowProps) => {
 };
 
 const SaleMobileCard = ({ transaksi, onLihatDetail }: SaleTableRowProps) => {
-  const itemUtama = transaksi.items[0];
+  const [itemUtama] = transaksi.items;
   const sisaItemLain = Math.max(transaksi.items.length - 1, 0);
 
   const handleBukaDetail = useCallback(() => {
