@@ -145,6 +145,7 @@ interface SalesPageProps {
   bisaEksporExcel?: boolean;
   filterTanggal: FilterTanggal;
   kataKunci: string;
+  namaGudang: string;
   onBukaCatatPenjualan: () => void;
   onEksporExcel: () => void;
   penjualanList: Penjualan[];
@@ -155,6 +156,7 @@ interface SalesPageProps {
 export const SalesPage = ({
   bisaEksporExcel = true,
   tampilkanLabaModal = true,
+  namaGudang,
   penjualanList,
   filterTanggal,
   kataKunci,
@@ -393,6 +395,7 @@ export const SalesPage = ({
       </section>
 
       <SaleDetailModal
+        namaGudang={namaGudang}
         onTutup={handleTutupDetail}
         penjualan={penjualanDipilih}
         tampilkanLabaModal={tampilkanLabaModal}

@@ -1,4 +1,11 @@
-import { CheckCircle2, Receipt, TrendingUp, X } from "lucide-react";
+import {
+  CheckCircle2,
+  MessageCircle,
+  Receipt,
+  TrendingUp,
+  X,
+} from "lucide-react";
+import { useCallback } from "react";
 import {
   formatAngka,
   formatRupiah,
@@ -6,19 +13,31 @@ import {
 } from "../../domain/formatters";
 import type { Penjualan } from "../../domain/types";
 import { useEscapeKey } from "../../hooks/use-escape-key";
+import { buatPesanNotaWhatsApp, buatUrlWhatsApp } from "../../utils/whatsapp";
 
 interface SaleDetailModalProps {
+  namaGudang: string;
   onTutup: () => void;
   penjualan: Penjualan | null;
   tampilkanLabaModal?: boolean;
 }
 
 export const SaleDetailModal = ({
+  namaGudang,
   penjualan,
   onTutup,
   tampilkanLabaModal = true,
 }: SaleDetailModalProps) => {
   useEscapeKey(penjualan !== null, onTutup);
+
+  const handleKirimStrukWa = useCallback(() => {
+    if (!penjualan) {
+      return;
+    }
+    const pesan = buatPesanNotaWhatsApp({ namaGudang, penjualan });
+    const url = buatUrlWhatsApp(pesan);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }, [namaGudang, penjualan]);
 
   if (!penjualan) {
     return null;
@@ -202,9 +221,18 @@ export const SaleDetailModal = ({
             </div>
           ) : null}
 
-          <div className="flex justify-end border-t border-slate-100 pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
             <button
-              className="rounded-xl bg-[#1B1416] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#132352]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white"
+              data-testid="btn-kirim-wa-nota"
+              onClick={handleKirimStrukWa}
+              type="button"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>Kirim Struk ke WA</span>
+            </button>
+            <button
+              className="rounded-xl bg-[#1B1416] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#33272A]"
               onClick={onTutup}
               type="button"
             >

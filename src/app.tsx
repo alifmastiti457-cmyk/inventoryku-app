@@ -671,6 +671,7 @@ export const App = () => {
         bisaEksporExcel={adalahAdmin}
         filterTanggal={filterTanggal}
         kataKunci={kataKunci}
+        namaGudang={pengaturan.namaGudang}
         onBukaCatatPenjualan={handleBukaModalPenjualan}
         onEksporExcel={handleEksporSemuaExcel}
         penjualanList={state.penjualan}
@@ -680,6 +681,8 @@ export const App = () => {
     ),
     peringatan: (
       <LowStockPage
+        namaGudang={pengaturan.namaGudang}
+        nomorWhatsApp={pengaturan.nomorWhatsApp}
         onRestokCepat={handleRestokCepat}
         onRestokMassal={handleRestokMassal}
         onUbahBatasMinimum={handleUbahBatasMinimum}

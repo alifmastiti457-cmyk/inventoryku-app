@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  MessageCircle,
   PackagePlus,
   Pencil,
   Plus,
@@ -12,6 +13,10 @@ import { useCallback, useMemo, useState } from "react";
 import { formatAngka, formatRupiah } from "../../domain/formatters";
 import type { PeringatanStok, StatusPeringatanStok } from "../../domain/types";
 import { cn } from "../../utils/cn";
+import {
+  buatPesanPeringatanWhatsApp,
+  buatUrlWhatsApp,
+} from "../../utils/whatsapp";
 import { ProductThumbnail } from "../shared/product-thumbnail";
 
 type FilterStatusAlert = StatusPeringatanStok | "semua";
@@ -355,6 +360,8 @@ const AlertMobileCard = ({
 };
 
 interface LowStockPageProps {
+  namaGudang: string;
+  nomorWhatsApp?: string;
   onRestokCepat: (item: PeringatanStok) => void;
   onRestokMassal: (items: Array<{ produkId: string; jumlah: number }>) => void;
   onUbahBatasMinimum: (produkId: string, batasBaru: number) => void;
@@ -362,6 +369,8 @@ interface LowStockPageProps {
 }
 
 export const LowStockPage = ({
+  namaGudang,
+  nomorWhatsApp,
   peringatanList,
   onRestokCepat,
   onRestokMassal,
@@ -437,6 +446,18 @@ export const LowStockPage = ({
     onRestokMassal(items);
     setTerpilihIds([]);
   }, [daftarTerfilter, terpilihValid, onRestokMassal]);
+
+  const handleKirimWhatsApp = useCallback(() => {
+    if (daftarTerfilter.length === 0) {
+      return;
+    }
+    const pesan = buatPesanPeringatanWhatsApp({
+      namaGudang,
+      peringatanList: daftarTerfilter,
+    });
+    const url = buatUrlWhatsApp(pesan, nomorWhatsApp);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }, [daftarTerfilter, namaGudang, nomorWhatsApp]);
 
   return (
     <div className="space-y-6">
@@ -546,20 +567,33 @@ export const LowStockPage = ({
             </p>
           </div>
 
-          <button
-            className="btn-royal-glow inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:bg-none disabled:text-slate-500 disabled:shadow-none"
-            data-testid="btn-restok-massal"
-            disabled={terpilihValid.length === 0}
-            onClick={handleRestokMassal}
-            type="button"
-          >
-            <PackagePlus className="h-4 w-4" />
-            <span>
-              {terpilihValid.length > 0
-                ? `Restok Terpilih (${terpilihValid.length} SKU)`
-                : "Restok Terpilih"}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="btn-kirim-wa-peringatan"
+              disabled={daftarTerfilter.length === 0}
+              onClick={handleKirimWhatsApp}
+              type="button"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>Kirim ke WhatsApp</span>
+            </button>
+
+            <button
+              className="btn-royal-glow inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:bg-none disabled:text-slate-500 disabled:shadow-none"
+              data-testid="btn-restok-massal"
+              disabled={terpilihValid.length === 0}
+              onClick={handleRestokMassal}
+              type="button"
+            >
+              <PackagePlus className="h-4 w-4" />
+              <span>
+                {terpilihValid.length > 0
+                  ? `Restok Terpilih (${terpilihValid.length} SKU)`
+                  : "Restok Terpilih"}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-[#EDE6DD] md:hidden">

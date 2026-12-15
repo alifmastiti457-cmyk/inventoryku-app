@@ -56,6 +56,9 @@ export const SettingsPage = ({
   const [namaAdmin, setNamaAdmin] = useState(pengaturan.namaAdmin);
   const [jabatanAdmin, setJabatanAdmin] = useState(pengaturan.jabatanAdmin);
   const [emailAdmin, setEmailAdmin] = useState(pengaturan.emailAdmin);
+  const [nomorWhatsApp, setNomorWhatsApp] = useState(
+    pengaturan.nomorWhatsApp ?? ""
+  );
   const [batasMinimumStr, setBatasMinimumStr] = useState(
     String(pengaturan.batasStokMinimumDefault)
   );
@@ -73,6 +76,7 @@ export const SettingsPage = ({
     setNamaAdmin(pengaturan.namaAdmin);
     setJabatanAdmin(pengaturan.jabatanAdmin);
     setEmailAdmin(pengaturan.emailAdmin);
+    setNomorWhatsApp(pengaturan.nomorWhatsApp ?? "");
     setBatasMinimumStr(String(pengaturan.batasStokMinimumDefault));
     setPeriodeDefault(pengaturan.periodeDefault);
   }, [pengaturan]);
@@ -105,6 +109,13 @@ export const SettingsPage = ({
     []
   );
 
+  const handleUbahWhatsApp = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setNomorWhatsApp(event.target.value);
+    },
+    []
+  );
+
   const handleUbahBatasMinimum = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setBatasMinimumStr(event.target.value);
@@ -130,6 +141,7 @@ export const SettingsPage = ({
       namaAdmin: namaAdmin.trim() || "Admin Gudang",
       jabatanAdmin: jabatanAdmin.trim() || "Admin Gudang",
       emailAdmin: emailAdmin.trim() || "admin@inventoriku.id",
+      nomorWhatsApp: nomorWhatsApp.trim(),
       batasStokMinimumDefault: batasValid,
       periodeDefault,
     });
@@ -310,6 +322,23 @@ export const SettingsPage = ({
                 required
                 type="email"
                 value={emailAdmin}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+                htmlFor="set-nomor-wa"
+              >
+                Nomor WhatsApp Notifikasi Stok (Opsional)
+              </label>
+              <input
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                id="set-nomor-wa"
+                onChange={handleUbahWhatsApp}
+                placeholder="Contoh: 081234567890 (tujuan kirim peringatan stok & restok)"
+                type="tel"
+                value={nomorWhatsApp}
               />
             </div>
           </div>

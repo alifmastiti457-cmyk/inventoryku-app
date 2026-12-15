@@ -151,6 +151,7 @@ export interface PengaturanAplikasi {
   jabatanAdmin: string;
   namaAdmin: string;
   namaGudang: string;
+  nomorWhatsApp?: string;
   periodeDefault: Exclude<PresetRentangTanggal, "custom">;
 }
 
@@ -159,6 +160,7 @@ export const PENGATURAN_DEFAULT: PengaturanAplikasi = {
   namaAdmin: "Admin",
   jabatanAdmin: "Admin Gudang",
   emailAdmin: "admin@inventoriku.id",
+  nomorWhatsApp: "",
   batasStokMinimumDefault: 10,
   periodeDefault: "30d",
 };
