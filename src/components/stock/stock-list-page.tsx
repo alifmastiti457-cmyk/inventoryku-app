@@ -234,6 +234,124 @@ const StockRow = ({
   );
 };
 
+const StockMobileCard = ({
+  produk,
+  onTambahStok,
+  onKurangiStok,
+  onHapusProduk,
+}: StockRowProps) => {
+  const status = tentukanStatusStok(produk);
+  const gayaStatus = BADGE_STATUS_STYLE[status];
+
+  const handleTambah = useCallback(() => {
+    onTambahStok(produk);
+  }, [produk, onTambahStok]);
+
+  const handleKurang = useCallback(() => {
+    onKurangiStok(produk);
+  }, [produk, onKurangiStok]);
+
+  const handleHapus = useCallback(() => {
+    onHapusProduk(produk);
+  }, [produk, onHapusProduk]);
+
+  return (
+    <article
+      className="space-y-3 p-4"
+      data-testid={`stock-card-mobile-${produk.sku}`}
+    >
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <ProductThumbnail alt={produk.nama} src={produk.gambarUrl} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-[#1B1416]">
+              {produk.nama}
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+              <span className="rounded bg-[#F8F5F0] px-1.5 py-0.5 font-mono font-semibold text-[#1B1416]">
+                {produk.sku}
+              </span>
+              <span>•</span>
+              <span className="truncate">{produk.kategori}</span>
+            </div>
+          </div>
+        </div>
+
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+            gayaStatus.badgeClass
+          )}
+        >
+          <span
+            className={cn("h-1.5 w-1.5 rounded-full", gayaStatus.dotClass)}
+          />
+          <span>{gayaStatus.label}</span>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
+          <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+            Harga Satuan
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-[#1B1416] tabular-nums">
+            {formatRupiah(produk.hargaJual)}
+          </p>
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            HPP {formatRupiah(produk.hargaModalRataRata)}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
+          <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+            Jumlah Stok
+          </p>
+          <p className="mt-0.5 text-sm font-bold text-[#1B1416] tabular-nums">
+            {formatAngka(produk.stok)}{" "}
+            <span className="text-xs font-medium text-slate-500">
+              {produk.satuan}
+            </span>
+          </p>
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            Min. {formatAngka(produk.batasStokMinimum)} {produk.satuan}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
+          onClick={handleTambah}
+          type="button"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>Tambah</span>
+        </button>
+
+        <button
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={produk.stok === 0}
+          onClick={handleKurang}
+          type="button"
+        >
+          <Minus className="h-3.5 w-3.5" />
+          <span>Kurang</span>
+        </button>
+
+        <button
+          aria-label={`Hapus ${produk.nama}`}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+          onClick={handleHapus}
+          type="button"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+    </article>
+  );
+};
+
 interface StockListPageProps {
   kataKunci: string;
   onBukaTambahProduk: () => void;
@@ -477,7 +595,33 @@ export const StockListPage = ({
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-[#EDE6DD] md:hidden">
+          {produkTerfilter.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+                <Package className="h-5 w-5" />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-slate-800">
+                Tidak ada produk yang cocok
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Ubah kata kunci SKU, kategori, atau filter status di atas.
+              </p>
+            </div>
+          ) : (
+            produkTerfilter.map((produk) => (
+              <StockMobileCard
+                key={produk.id}
+                onHapusProduk={onMintaHapusProduk}
+                onKurangiStok={onKurangiStokProduk}
+                onTambahStok={onTambahStokProduk}
+                produk={produk}
+              />
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[880px] border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-100 bg-[#F8F5F0]/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
