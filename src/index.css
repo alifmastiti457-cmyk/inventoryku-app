@@ -81,31 +81,109 @@
 }
 
 .ambient-canvas {
+  position: relative;
   background-color: #f8f5f0;
   background-image:
     radial-gradient(
       58% 48% at 14% 6%,
-      rgba(237, 230, 221, 0.85) 0%,
+      rgba(237, 230, 221, 0.88) 0%,
       rgba(248, 245, 240, 0.35) 48%,
       transparent 78%
     ),
     radial-gradient(
       46% 42% at 88% 10%,
-      rgba(110, 31, 47, 0.055) 0%,
-      rgba(237, 230, 221, 0.35) 52%,
+      rgba(110, 31, 47, 0.08) 0%,
+      rgba(237, 230, 221, 0.38) 52%,
       transparent 78%
     ),
     radial-gradient(
       50% 44% at 78% 88%,
-      rgba(237, 230, 221, 0.72) 0%,
-      rgba(154, 143, 137, 0.08) 46%,
+      rgba(237, 230, 221, 0.78) 0%,
+      rgba(154, 143, 137, 0.1) 46%,
       transparent 76%
     ),
     radial-gradient(
       40% 38% at 16% 84%,
-      rgba(110, 31, 47, 0.04) 0%,
+      rgba(110, 31, 47, 0.065) 0%,
       transparent 72%
     );
+  isolation: isolate;
+}
+
+.ambient-canvas::before,
+.ambient-canvas::after {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  border-radius: 9999px;
+  filter: blur(78px);
+  will-change: transform, opacity;
+}
+
+.ambient-canvas::before {
+  top: -12%;
+  right: -8%;
+  width: min(56vw, 660px);
+  height: min(56vw, 660px);
+  background: radial-gradient(
+    circle at 40% 40%,
+    rgba(131, 38, 57, 0.22) 0%,
+    rgba(110, 31, 47, 0.11) 44%,
+    rgba(248, 245, 240, 0) 74%
+  );
+  animation: ambient-orb-primary 18s ease-in-out infinite alternate;
+}
+
+.ambient-canvas::after {
+  bottom: -14%;
+  left: -10%;
+  width: min(52vw, 620px);
+  height: min(52vw, 620px);
+  background: radial-gradient(
+    circle at 55% 50%,
+    rgba(110, 31, 47, 0.16) 0%,
+    rgba(222, 206, 195, 0.36) 46%,
+    rgba(248, 245, 240, 0) 76%
+  );
+  animation: ambient-orb-secondary 22s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-orb-primary {
+  0% {
+    opacity: 0.85;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-9vw, 8vh, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0.88;
+    transform: translate3d(-4vw, 14vh, 0) scale(0.96);
+  }
+}
+
+@keyframes ambient-orb-secondary {
+  0% {
+    opacity: 0.82;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.98;
+    transform: translate3d(10vw, -7vh, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0.85;
+    transform: translate3d(5vw, -12vh, 0) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-canvas::before,
+  .ambient-canvas::after {
+    animation: none;
+  }
 }
 
 .font-editorial-accent {
@@ -169,12 +247,12 @@
 }
 
 .midnight-rail {
-  background: linear-gradient(180deg, #2b161b 0%, #1b1416 48%, #130e10 100%);
-  border: 1px solid rgba(237, 230, 221, 0.14);
+  background: linear-gradient(160deg, #832639 0%, #6e1f2f 56%, #571724 100%);
+  border: 1px solid rgba(248, 245, 240, 0.22);
   box-shadow:
-    0 20px 44px -10px rgba(27, 20, 22, 0.45),
-    0 6px 18px -4px rgba(110, 31, 47, 0.22),
-    inset 0 1px 0 rgba(248, 245, 240, 0.16);
+    0 20px 44px -10px rgba(110, 31, 47, 0.42),
+    0 6px 18px -4px rgba(27, 20, 22, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .rail-orb-active {

@@ -235,12 +235,14 @@ export const Sidebar = ({
         >
           <div
             className={cn(
-              "flex items-center pt-5 pb-4",
-              tampilkanLabel ? "justify-between px-5" : "justify-center px-2"
+              "flex items-center border-b border-white/10 bg-[#1B1416]/28 pt-5 pb-4",
+              tampilkanLabel
+                ? "justify-between rounded-t-[28px] px-5"
+                : "justify-center rounded-t-[38px] px-2"
             )}
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#832639] to-[#6E1F2F] text-white shadow-lg ring-1 shadow-[#1B1416]/50 ring-white/25">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4D121F] to-[#2D0B13] text-white shadow-lg ring-1 shadow-[#1B1416]/50 ring-white/20">
                 <Boxes className="h-5 w-5" />
               </div>
               {tampilkanLabel ? (

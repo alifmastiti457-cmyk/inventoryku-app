@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useCallback, useState } from "react";
+import loginWarehouseBg from "../../assets/login-warehouse-bg.jpg";
 import type { SesiPengguna } from "../../domain/types";
 
 interface LoginScreenProps {
@@ -123,10 +124,22 @@ export const LoginScreen = ({
 
   return (
     <main
-      className="ambient-canvas flex min-h-screen items-center justify-center px-4 py-10 text-[#1B1416]"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#1B1416] px-4 py-10 text-[#1B1416]"
       data-testid="login-screen"
     >
-      <div className="glass-card animate-hero-in w-full max-w-md p-8 sm:p-9">
+      <img
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover"
+        height={1080}
+        src={loginWarehouseBg}
+        width={1920}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#F8F5F0]/78 via-[#EDE6DD]/72 to-white/76 backdrop-blur-md"
+      />
+      <div className="glass-card animate-hero-in relative z-10 w-full max-w-md p-8 shadow-2xl sm:p-9">
         <div className="flex flex-col items-center text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#832639] to-[#6E1F2F] text-white shadow-lg ring-1 shadow-[#6E1F2F]/30 ring-white/25">
             <Boxes className="h-7 w-7" />
