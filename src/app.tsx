@@ -6,7 +6,7 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import { startTransition, useCallback, useMemo, useState } from "react";
 import { LowStockPage } from "./components/alerts/low-stock-page";
 import { LoginScreen } from "./components/auth/login-screen";
 import { KpiCards } from "./components/dashboard/kpi-cards";
@@ -105,6 +105,11 @@ export const App = () => {
     repository.loadSettings()
   );
   const [menuAktif, setMenuAktif] = useState<MenuSidebarId>("dashboard");
+  const handlePilihMenu = useCallback((menu: MenuSidebarId) => {
+    startTransition(() => {
+      setMenuAktif(menu);
+    });
+  }, []);
   const [sidebarMobileBuka, setSidebarMobileBuka] = useState(false);
 
   const [kataKunci, setKataKunci] = useState("");
@@ -732,7 +737,7 @@ export const App = () => {
         jumlahPeringatan={semuaPeringatan.length}
         menuAktif={menuTampil}
         namaGudang={pengaturan.namaGudang}
-        onPilihMenu={setMenuAktif}
+        onPilihMenu={handlePilihMenu}
         onTutupMobile={handleTutupSidebarMobile}
         peran={peranAktif}
         terbukaMobile={sidebarMobileBuka}

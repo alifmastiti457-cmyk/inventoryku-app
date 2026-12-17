@@ -228,7 +228,7 @@ export const Sidebar = ({
         <aside
           aria-label="Navigasi utama InventoriKu"
           className={cn(
-            "midnight-rail fixed inset-y-3 left-3 z-40 flex flex-col text-slate-200 transition-all duration-300 ease-out lg:static lg:h-full lg:translate-x-0",
+            "midnight-rail fixed inset-y-3 left-3 z-40 flex flex-col overflow-hidden text-slate-200 transition-[width,transform,border-radius] duration-300 ease-out lg:static lg:h-full lg:translate-x-0",
             tampilkanLabel ? "w-64 rounded-[28px]" : "w-[74px] rounded-[38px]",
             terbukaMobile ? "translate-x-0" : "-translate-x-[120%]"
           )}
