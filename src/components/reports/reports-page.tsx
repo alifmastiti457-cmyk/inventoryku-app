@@ -1,15 +1,18 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Banknote,
   Building2,
   Calendar,
   ChevronDown,
+  CreditCard,
   Download,
   FileSpreadsheet,
   FileText,
   Layers,
   PackageCheck,
   ShieldCheck,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import type { ChangeEvent } from "react";
@@ -25,9 +28,11 @@ import type {
   FilterTanggal,
   KomposisiKategoriLaporan,
   MutasiStok,
+  Penjualan,
   PresetRentangTanggal,
   Produk,
   RingkasanLaporanPersediaan,
+  RingkasanPenjualan,
 } from "../../domain/types";
 import { cn } from "../../utils/cn";
 import {
@@ -225,7 +230,7 @@ const ExportReportMenu = ({
                 Ekspor ke Excel (.xlsx)
               </p>
               <p className="text-[11px] text-slate-500">
-                3 lembar kerja: Ringkasan, Stok, Mutasi
+                4 lembar kerja: Ringkasan, Stok, Mutasi, Penjualan
               </p>
             </div>
           </button>
@@ -712,6 +717,139 @@ const CategoryValuationTable = ({
   </section>
 );
 
+interface SalesCashflowSectionProps {
+  laporan: RingkasanLaporanPersediaan;
+  ringkasanPenjualan: RingkasanPenjualan;
+}
+
+const SalesCashflowSection = ({
+  laporan,
+  ringkasanPenjualan,
+}: SalesCashflowSectionProps) => {
+  const pemasukan = ringkasanPenjualan.totalOmzet;
+  const pengeluaran = laporan.masukPeriodeNilai;
+  const selisihKas = pemasukan - pengeluaran;
+  const marginPersen =
+    pemasukan > 0
+      ? Math.round((ringkasanPenjualan.totalLabaKotor / pemasukan) * 100)
+      : 0;
+
+  return (
+    <section
+      aria-label="Laporan penjualan serta pemasukan dan pengeluaran periode"
+      className="glass-card animate-card-in stagger-2 p-6"
+      data-testid="laporan-penjualan-arus-kas"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-base font-bold tracking-tight text-[#1B1416]">
+            Laporan Penjualan & Arus Pemasukan / Pengeluaran
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Rekap pemasukan penjualan (Tunai vs Non-Tunai), pengeluaran
+            pengadaan barang masuk, HPP, dan estimasi laba kotor periode aktif
+          </p>
+        </div>
+        <span className="rounded-full bg-[#6E1F2F]/10 px-3 py-1 text-xs font-semibold text-[#6E1F2F] tabular-nums">
+          {formatAngka(ringkasanPenjualan.jumlahTransaksi)} nota •{" "}
+          {formatAngka(ringkasanPenjualan.totalUnitTerjual)} unit terjual
+        </span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/55 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-emerald-800">
+              Pemasukan (Penjualan)
+            </span>
+            <Banknote className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p
+            className="mt-2 text-xl font-bold text-emerald-900 tabular-nums"
+            data-testid="laporan-omzet-penjualan"
+          >
+            {formatRupiah(pemasukan)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-emerald-800/80 tabular-nums">
+            Tunai:{" "}
+            <strong>{formatRupiah(ringkasanPenjualan.omzetTunai)}</strong> (
+            {ringkasanPenjualan.jumlahTunai})
+          </p>
+          <p className="text-[11px] text-emerald-800/80 tabular-nums">
+            Non-Tunai:{" "}
+            <strong>{formatRupiah(ringkasanPenjualan.omzetNonTunai)}</strong> (
+            {ringkasanPenjualan.jumlahNonTunai})
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-orange-200/75 bg-orange-50/55 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-orange-800">
+              Pengeluaran (Pengadaan)
+            </span>
+            <ArrowDownLeft className="h-4 w-4 text-orange-600" />
+          </div>
+          <p
+            className="mt-2 text-xl font-bold text-orange-900 tabular-nums"
+            data-testid="laporan-pengeluaran-pengadaan"
+          >
+            {formatRupiah(pengeluaran)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-orange-800/80 tabular-nums">
+            Dari +{formatAngka(laporan.masukPeriodeUnit)} unit barang masuk
+          </p>
+          <p className="text-[11px] text-orange-800/80">
+            Total biaya pembelian stok periode
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#6E1F2F]/20 bg-[#F6EBEE]/65 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#6E1F2F]">
+              Estimasi Laba Kotor
+            </span>
+            <TrendingUp className="h-4 w-4 text-[#6E1F2F]" />
+          </div>
+          <p
+            className="mt-2 text-xl font-bold text-[#6E1F2F] tabular-nums"
+            data-testid="laporan-laba-kotor"
+          >
+            {formatRupiah(ringkasanPenjualan.totalLabaKotor)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-[#59232E]/85 tabular-nums">
+            HPP Terjual: {formatRupiah(ringkasanPenjualan.totalHpp)}
+          </p>
+          <p className="text-[11px] font-semibold text-[#6E1F2F] tabular-nums">
+            Margin kotor: {marginPersen}%
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-[#F8F5F0] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-700">
+              Arus Kas Bersih Periode
+            </span>
+            <CreditCard className="h-4 w-4 text-slate-600" />
+          </div>
+          <p
+            className={cn(
+              "mt-2 text-xl font-bold tabular-nums",
+              selisihKas >= 0 ? "text-emerald-700" : "text-rose-700"
+            )}
+            data-testid="laporan-arus-kas-bersih"
+          >
+            {selisihKas > 0 ? "+" : ""}
+            {formatRupiah(selisihKas)}
+          </p>
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Pemasukan penjualan dikurangi pengeluaran pengadaan stok
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 interface ReportsPageProps {
   filterTanggal: FilterTanggal;
   laporan: RingkasanLaporanPersediaan;
@@ -720,7 +858,9 @@ interface ReportsPageProps {
   onNotifikasi: (pesan: string) => void;
   onPilihPresetTanggal: (preset: PresetSederhana) => void;
   onUbahRentangKustom: (mulai: string, selesai: string) => void;
+  penjualanPeriode: Penjualan[];
   produkList: Produk[];
+  ringkasanPenjualan: RingkasanPenjualan;
 }
 
 export const ReportsPage = ({
@@ -728,6 +868,8 @@ export const ReportsPage = ({
   namaGudang,
   produkList,
   mutasiPeriode,
+  penjualanPeriode,
+  ringkasanPenjualan,
   filterTanggal,
   onPilihPresetTanggal,
   onUbahRentangKustom,
@@ -774,6 +916,8 @@ export const ReportsPage = ({
         laporan,
         produkList,
         mutasiPeriode,
+        penjualanPeriode,
+        ringkasanPenjualan,
       });
       onNotifikasi(`Laporan PDF berhasil diunduh (${namaBerkas}).`);
     } catch {
@@ -787,6 +931,8 @@ export const ReportsPage = ({
     laporan,
     produkList,
     mutasiPeriode,
+    penjualanPeriode,
+    ringkasanPenjualan,
     onNotifikasi,
   ]);
 
@@ -799,6 +945,8 @@ export const ReportsPage = ({
         laporan,
         produkList,
         mutasiPeriode,
+        penjualanPeriode,
+        ringkasanPenjualan,
       });
       onNotifikasi(`Laporan Excel berhasil diunduh (${namaBerkas}).`);
     } catch {
@@ -812,6 +960,8 @@ export const ReportsPage = ({
     laporan,
     produkList,
     mutasiPeriode,
+    penjualanPeriode,
+    ringkasanPenjualan,
     onNotifikasi,
   ]);
 
@@ -897,6 +1047,11 @@ export const ReportsPage = ({
       </section>
 
       <ReportSummaryCards laporan={laporan} namaGudang={namaGudang} />
+
+      <SalesCashflowSection
+        laporan={laporan}
+        ringkasanPenjualan={ringkasanPenjualan}
+      />
 
       <ValueCompositionSection
         laporan={laporan}

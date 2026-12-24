@@ -1,11 +1,11 @@
 # InventoriKu
 
-Konteks manajemen persediaan gudang tunggal untuk mencatat barang masuk dari pemasok, distribusi barang keluar ke toko internal, menghitung nilai persediaan, dan memantau stok yang menipis — dikelola terpusat oleh Admin Gudang tanpa fitur penjualan/POS.
+Konteks manajemen persediaan gudang tunggal untuk mencatat keluar-masuk barang, memperbarui stok otomatis saat terjadi penjualan, menghitung nilai persediaan, dan memantau stok yang menipis.
 
 ## Language
 
 **Produk**:
-Barang persediaan tunggal yang dikelola di gudang InventoriKu, diidentifikasi secara unik oleh **SKU**, dengan catatan jumlah stok saat ini, **Harga Modal Rata-Rata**, dan **Batas Stok Minimum**.
+Barang dagangan tunggal yang dikelola di gudang InventoriKu, diidentifikasi secara unik oleh **SKU**, dengan catatan jumlah stok saat ini, **Harga Modal Rata-Rata**, dan **Batas Stok Minimum**.
 _Avoid_: Item, barang, katalog
 
 **SKU**:
@@ -25,16 +25,16 @@ Catatan permanen yang tidak dapat diubah maupun dihapus atas setiap penambahan a
 _Avoid_: Log edit, riwayat transaksi umum
 
 **Barang Masuk**:
-Jenis **Mutasi Stok** yang menambah jumlah unit suatu **Produk**, seperti pembelian dari pemasok, retur dari toko, atau penyesuaian naik.
+Jenis **Mutasi Stok** yang menambah jumlah unit suatu **Produk**, seperti pengadaan dari pemasok, retur pelanggan, atau penyesuaian naik.
 _Avoid_: Stock in, restok saja
 
 **Barang Keluar**:
-Jenis **Mutasi Stok** yang mengurangi jumlah unit suatu **Produk**, baik karena **Distribusi ke Toko** maupun sebab lain seperti rusak, hilang, retur ke pemasok, atau penyesuaian turun.
-_Avoid_: Stock out, penjualan, transaksi kasir
+Jenis **Mutasi Stok** yang mengurangi jumlah unit suatu **Produk**, baik karena **Penjualan** maupun sebab non-penjualan seperti rusak, hilang, retur ke pemasok, atau penyesuaian turun.
+_Avoid_: Stock out, pengurangan bebas
 
-**Distribusi ke Toko**:
-Pengeluaran stok dari gudang utama untuk diserahkan ke toko internal tanpa transaksi penjualan kepada pihak luar.
-_Avoid_: Penjualan, kasir, point of sale, invoice
+**Penjualan**:
+Transaksi keluarnya satu atau lebih **Produk** kepada pembeli yang secara otomatis menghasilkan **Mutasi Stok** bertipe **Barang Keluar** agar saldo stok tetap mutakhir tanpa pencatatan ganda.
+_Avoid_: Order keluar, invoice
 
 **Batas Stok Minimum**:
 Ambang jumlah unit terendah yang ditetapkan secara khusus untuk masing-masing **Produk** sebagai penanda kapan pengadaan ulang harus dilakukan.

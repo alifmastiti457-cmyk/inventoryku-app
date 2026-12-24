@@ -3,7 +3,7 @@
     {
       "identifier": "urn:air:inventoryku-app.wni.workers.dev:docs:llms-txt",
       "displayName": "InventoriKu Documentation",
-      "description": "Ringkasan fitur dan panduan penggunaan aplikasi dashboard manajemen persediaan gudang InventoriKu.",
+      "description": "Ringkasan fitur dan panduan penggunaan aplikasi dashboard manajemen stok gudang dan penjualan InventoriKu.",
       "type": "text/markdown",
       "url": "https://inventoryku-app.wni.workers.dev/llms.txt",
       "representativeQueries": [

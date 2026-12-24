@@ -19,7 +19,6 @@ import {
   tentukanStatusStok,
 } from "../../domain/inventory-engine";
 import type {
-  AlasanBarangKeluar,
   AlasanBarangMasuk,
   MutasiStok,
   Produk,
@@ -32,19 +31,10 @@ import { cn } from "../../utils/cn";
 type FilterRiwayatTipe = TipeMutasi | "semua";
 
 const ALASAN_MASUK_OPTIONS: Array<{ id: AlasanBarangMasuk; label: string }> = [
-  { id: "pembelian_pemasok", label: "Pembelian dari Pemasok" },
-  { id: "retur_toko", label: "Retur dari Toko" },
+  { id: "pembelian_pemasok", label: "Pembelian Pemasok" },
+  { id: "retur_pelanggan", label: "Retur Pelanggan" },
   { id: "penyesuaian_naik", label: "Penyesuaian Naik (Koreksi)" },
 ];
-
-const ALASAN_KELUAR_OPTIONS: Array<{ id: AlasanBarangKeluar; label: string }> =
-  [
-    { id: "distribusi_toko", label: "Distribusi ke Toko" },
-    { id: "rusak", label: "Barang Rusak" },
-    { id: "hilang", label: "Barang Hilang" },
-    { id: "retur_pemasok", label: "Retur ke Pemasok" },
-    { id: "penyesuaian_turun", label: "Penyesuaian Turun (Koreksi)" },
-  ];
 
 const FILTER_RIWAYAT_OPTIONS: Array<{ id: FilterRiwayatTipe; label: string }> =
   [
@@ -116,31 +106,26 @@ const saringRiwayatTerbaru = (
     .slice(0, MAKS_RIWAYAT_TERBARU);
 };
 
-interface PratinjauTransaksi {
-  kelasProyeksiStok: string;
+interface PratinjauBarangMasuk {
   proyeksiHargaModalBaru: number | null;
   proyeksiStokSesudah: number | null;
   statusSaatIni: StatusStokProduk;
   statusSesudah: StatusStokProduk | null;
-  stokTidakCukup: boolean;
   totalNilaiTransaksi: number;
 }
 
-const hitungPratinjauTransaksi = (params: {
+const hitungPratinjauBarangMasuk = (params: {
   produk: Produk | undefined;
-  mode: TipeMutasi;
   jumlahAngka: number;
   hargaBeliAngka: number;
-}): PratinjauTransaksi => {
-  const { produk, mode, jumlahAngka, hargaBeliAngka } = params;
+}): PratinjauBarangMasuk => {
+  const { produk, jumlahAngka, hargaBeliAngka } = params;
   const jumlahValid = Number.isInteger(jumlahAngka) && jumlahAngka > 0;
   const statusSaatIni = produk ? tentukanStatusStok(produk) : "aman";
 
   if (!(produk && jumlahValid)) {
     return {
       proyeksiStokSesudah: null,
-      stokTidakCukup: false,
-      kelasProyeksiStok: "text-slate-700",
       proyeksiHargaModalBaru: null,
       totalNilaiTransaksi: 0,
       statusSaatIni,
@@ -148,57 +133,38 @@ const hitungPratinjauTransaksi = (params: {
     };
   }
 
-  const proyeksiStokSesudah =
-    mode === "masuk" ? produk.stok + jumlahAngka : produk.stok - jumlahAngka;
-  const stokTidakCukup = mode === "keluar" && proyeksiStokSesudah < 0;
-
-  let kelasProyeksiStok = "text-orange-700";
-  if (stokTidakCukup) {
-    kelasProyeksiStok = "text-rose-600";
-  } else if (mode === "masuk") {
-    kelasProyeksiStok = "text-emerald-700";
-  }
-
+  const proyeksiStokSesudah = produk.stok + jumlahAngka;
   const hargaBeliValid =
     Number.isFinite(hargaBeliAngka) && hargaBeliAngka >= 0 ? hargaBeliAngka : 0;
 
-  const proyeksiHargaModalBaru =
-    mode === "masuk"
-      ? hitungHargaModalRataRataBaru(
-          produk.stok,
-          produk.hargaModalRataRata,
-          jumlahAngka,
-          hargaBeliValid
-        )
-      : null;
+  const proyeksiHargaModalBaru = hitungHargaModalRataRataBaru(
+    produk.stok,
+    produk.hargaModalRataRata,
+    jumlahAngka,
+    hargaBeliValid
+  );
 
-  const hargaNilai =
-    mode === "masuk" ? hargaBeliValid : produk.hargaModalRataRata;
-
-  const statusSesudah = stokTidakCukup
-    ? null
-    : tentukanStatusStok({ ...produk, stok: proyeksiStokSesudah });
+  const statusSesudah = tentukanStatusStok({
+    ...produk,
+    stok: proyeksiStokSesudah,
+  });
 
   return {
     proyeksiStokSesudah,
-    stokTidakCukup,
-    kelasProyeksiStok,
     proyeksiHargaModalBaru,
-    totalNilaiTransaksi: hargaNilai * jumlahAngka,
+    totalNilaiTransaksi: hargaBeliValid * jumlahAngka,
     statusSaatIni,
     statusSesudah,
   };
 };
 
 interface TransactionPreviewCardProps {
-  mode: TipeMutasi;
-  pratinjau: PratinjauTransaksi;
+  pratinjau: PratinjauBarangMasuk;
   produk: Produk | undefined;
 }
 
 const TransactionPreviewCard = ({
   produk,
-  mode,
   pratinjau,
 }: TransactionPreviewCardProps) => {
   const badgeSaatIni = STATUS_BADGE_CONFIG[pratinjau.statusSaatIni];
@@ -239,10 +205,7 @@ const TransactionPreviewCard = ({
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Proyeksi Sesudah</span>
                 <span
-                  className={cn(
-                    "font-bold tabular-nums",
-                    pratinjau.kelasProyeksiStok
-                  )}
+                  className="font-bold text-emerald-700 tabular-nums"
                   data-testid="preview-stok-sesudah"
                 >
                   {pratinjau.proyeksiStokSesudah === null
@@ -280,7 +243,14 @@ const TransactionPreviewCard = ({
             </div>
 
             <div className="space-y-2 border-t border-slate-200/80 pt-3 text-xs">
-              {mode === "masuk" && pratinjau.proyeksiHargaModalBaru !== null ? (
+              {pratinjau.proyeksiHargaModalBaru === null ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">HPP Satuan</span>
+                  <span className="font-semibold text-[#1B1416] tabular-nums">
+                    {formatRupiah(produk.hargaModalRataRata)}
+                  </span>
+                </div>
+              ) : (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">HPP Rata-Rata</span>
                   <span className="text-right font-bold text-[#6E1F2F] tabular-nums">
@@ -288,18 +258,11 @@ const TransactionPreviewCard = ({
                     {formatRupiah(pratinjau.proyeksiHargaModalBaru)}
                   </span>
                 </div>
-              ) : (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">HPP Satuan</span>
-                  <span className="font-semibold text-[#1B1416] tabular-nums">
-                    {formatRupiah(produk.hargaModalRataRata)}
-                  </span>
-                </div>
               )}
 
               {pratinjau.proyeksiStokSesudah === null ? null : (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Total Nilai Transaksi</span>
+                  <span className="text-slate-500">Total Nilai Pengadaan</span>
                   <span className="font-bold text-[#1B1416] tabular-nums">
                     {formatRupiah(pratinjau.totalNilaiTransaksi)}
                   </span>
@@ -313,13 +276,6 @@ const TransactionPreviewCard = ({
           </p>
         )}
       </div>
-
-      {pratinjau.stokTidakCukup ? (
-        <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-          Jumlah keluar melebihi stok tersisa. Aturan anti-stok-negatif akan
-          menolak transaksi ini.
-        </p>
-      ) : null}
     </aside>
   );
 };
@@ -376,7 +332,7 @@ const RecentTransactionsTable = ({
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-bold tracking-tight text-[#1B1416]">
-            Riwayat Transaksi Terbaru
+            Riwayat Mutasi Terbaru
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 tabular-nums">
             {riwayat.length} terbaru
@@ -385,8 +341,8 @@ const RecentTransactionsTable = ({
         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
           <Lock className="h-3 w-3 text-slate-400" />
           <span>
-            Tercatat permanen secara kronologis setiap kali tombol Simpan
-            Transaksi ditekan
+            Tercatat permanen secara kronologis setiap kali barang masuk atau
+            penjualan dicatat
           </span>
         </p>
       </div>
@@ -521,13 +477,6 @@ const RecentTransactionsTable = ({
 interface TransactionRecordingPageProps {
   kataKunci: string;
   mutasiList: MutasiStok[];
-  onCatatKeluar: (payload: {
-    produkId: string;
-    jumlah: number;
-    alasan: AlasanBarangKeluar;
-    catatan: string;
-    dibuatPada: string;
-  }) => void;
   onCatatMasuk: (payload: {
     produkId: string;
     jumlah: number;
@@ -544,11 +493,9 @@ export const TransactionRecordingPage = ({
   mutasiList,
   kataKunci,
   onCatatMasuk,
-  onCatatKeluar,
 }: TransactionRecordingPageProps) => {
   const [produkPertama] = produkList;
 
-  const [mode, setMode] = useState<TipeMutasi>("masuk");
   const [produkId, setProdukId] = useState(produkPertama?.id ?? "");
   const [jumlahStr, setJumlahStr] = useState("5");
   const [tanggal, setTanggal] = useState(() => toDateKey(new Date()));
@@ -557,8 +504,6 @@ export const TransactionRecordingPage = ({
   );
   const [alasanMasuk, setAlasanMasuk] =
     useState<AlasanBarangMasuk>("pembelian_pemasok");
-  const [alasanKeluar, setAlasanKeluar] =
-    useState<AlasanBarangKeluar>("distribusi_toko");
   const [keterangan, setKeterangan] = useState("");
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [filterRiwayat, setFilterRiwayat] =
@@ -568,16 +513,6 @@ export const TransactionRecordingPage = ({
     const ditemukan = produkList.find((item) => item.id === produkId);
     return ditemukan ?? produkList[0];
   }, [produkList, produkId]);
-
-  const handlePilihModeMasuk = useCallback(() => {
-    setMode("masuk");
-    setPesanError(null);
-  }, []);
-
-  const handlePilihModeKeluar = useCallback(() => {
-    setMode("keluar");
-    setPesanError(null);
-  }, []);
 
   const handleUbahProduk = useCallback(
     (event: ChangeEvent<HTMLSelectElement>) => {
@@ -621,14 +556,6 @@ export const TransactionRecordingPage = ({
     []
   );
 
-  const handleUbahAlasanKeluar = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>) => {
-      setAlasanKeluar(event.target.value as AlasanBarangKeluar);
-      setPesanError(null);
-    },
-    []
-  );
-
   const handleUbahKeterangan = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setKeterangan(event.target.value);
@@ -641,13 +568,12 @@ export const TransactionRecordingPage = ({
 
   const pratinjau = useMemo(
     () =>
-      hitungPratinjauTransaksi({
+      hitungPratinjauBarangMasuk({
         produk: produkTerpilih,
-        mode,
         jumlahAngka,
         hargaBeliAngka,
       }),
-    [produkTerpilih, mode, jumlahAngka, hargaBeliAngka]
+    [produkTerpilih, jumlahAngka, hargaBeliAngka]
   );
 
   const riwayatTerbaru = useMemo(
@@ -660,37 +586,29 @@ export const TransactionRecordingPage = ({
     setPesanError(null);
 
     if (!produkTerpilih) {
-      setPesanError("Belum ada produk aktif untuk dicatat transaksinya.");
+      setPesanError("Belum ada produk aktif untuk dicatat barang masuknya.");
       return;
     }
 
     const waktuIso = buatIsoDariTanggalInput(tanggal);
 
     try {
-      if (mode === "masuk") {
-        onCatatMasuk({
-          produkId: produkTerpilih.id,
-          jumlah: jumlahAngka,
-          hargaBeliSatuan: hargaBeliAngka,
-          alasan: alasanMasuk,
-          catatan: keterangan,
-          dibuatPada: waktuIso,
-        });
-      } else {
-        onCatatKeluar({
-          produkId: produkTerpilih.id,
-          jumlah: jumlahAngka,
-          alasan: alasanKeluar,
-          catatan: keterangan,
-          dibuatPada: waktuIso,
-        });
-      }
+      onCatatMasuk({
+        produkId: produkTerpilih.id,
+        jumlah: jumlahAngka,
+        hargaBeliSatuan: hargaBeliAngka,
+        alasan: alasanMasuk,
+        catatan: keterangan,
+        dibuatPada: waktuIso,
+      });
 
-      setJumlahStr(mode === "masuk" ? "5" : "1");
+      setJumlahStr("5");
       setKeterangan("");
     } catch (error) {
       const pesan =
-        error instanceof Error ? error.message : "Gagal menyimpan transaksi.";
+        error instanceof Error
+          ? error.message
+          : "Gagal menyimpan barang masuk.";
       setPesanError(pesan);
     }
   };
@@ -701,65 +619,34 @@ export const TransactionRecordingPage = ({
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-[#1B1416] sm:text-4xl">
           Pencatatan{" "}
           <span className="font-editorial-accent text-[38px] sm:text-[44px]">
-            Transaksi
+            Barang Masuk
           </span>
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Catat pergerakan barang masuk dan keluar untuk memperbarui saldo stok
-          dan nilai persediaan secara real-time.
+          Catat pengadaan barang masuk dari pemasok untuk memperbarui saldo stok
+          dan harga modal rata-rata secara real-time.
         </p>
       </div>
 
       <section
-        aria-label="Formulir pencatatan transaksi stok"
+        aria-label="Formulir pencatatan barang masuk"
         className="glass-card animate-card-in stagger-2 p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
           <div>
             <h2 className="text-base font-bold text-[#1B1416]">
-              Mode Transaksi
+              Formulir Barang Masuk
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Pilih arah pergerakan stok sebelum mengisi detail transaksi
+              Pencatatan pengadaan stok masuk ke gudang (pengurangan stok
+              penjualan dicatat otomatis melalui menu Penjualan)
             </p>
           </div>
 
-          <fieldset
-            aria-label="Toggle mode transaksi"
-            className="grid w-full grid-cols-2 gap-1.5 rounded-xl border-0 bg-[#F8F5F0] p-1 sm:w-auto sm:min-w-[320px]"
-          >
-            <button
-              aria-pressed={mode === "masuk"}
-              className={cn(
-                "flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-all",
-                mode === "masuk"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              )}
-              data-testid="toggle-barang-masuk"
-              onClick={handlePilihModeMasuk}
-              type="button"
-            >
-              <ArrowDownLeft className="h-4 w-4" />
-              <span>Barang Masuk</span>
-            </button>
-
-            <button
-              aria-pressed={mode === "keluar"}
-              className={cn(
-                "flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-all",
-                mode === "keluar"
-                  ? "bg-orange-600 text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              )}
-              data-testid="toggle-barang-keluar"
-              onClick={handlePilihModeKeluar}
-              type="button"
-            >
-              <ArrowUpRight className="h-4 w-4" />
-              <span>Barang Keluar</span>
-            </button>
-          </fieldset>
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs">
+            <ArrowDownLeft className="h-4 w-4" />
+            <span>Barang Masuk</span>
+          </span>
         </div>
 
         <form
@@ -824,70 +711,45 @@ export const TransactionRecordingPage = ({
                 />
               </div>
 
-              {mode === "masuk" ? (
-                <>
-                  <div>
-                    <label
-                      className="mb-1.5 block text-xs font-semibold text-slate-700"
-                      htmlFor="transaksi-alasan-masuk"
-                    >
-                      Alasan Barang Masuk
-                    </label>
-                    <select
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-                      id="transaksi-alasan-masuk"
-                      onChange={handleUbahAlasanMasuk}
-                      value={alasanMasuk}
-                    >
-                      {ALASAN_MASUK_OPTIONS.map((opsi) => (
-                        <option key={opsi.id} value={opsi.id}>
-                          {opsi.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <div>
+                <label
+                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  htmlFor="transaksi-alasan-masuk"
+                >
+                  Alasan Barang Masuk
+                </label>
+                <select
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                  id="transaksi-alasan-masuk"
+                  onChange={handleUbahAlasanMasuk}
+                  value={alasanMasuk}
+                >
+                  {ALASAN_MASUK_OPTIONS.map((opsi) => (
+                    <option key={opsi.id} value={opsi.id}>
+                      {opsi.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                  <div>
-                    <label
-                      className="mb-1.5 block text-xs font-semibold text-slate-700"
-                      htmlFor="transaksi-harga-beli"
-                    >
-                      Harga Beli Satuan (Rp)
-                    </label>
-                    <input
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-                      id="transaksi-harga-beli"
-                      min={0}
-                      onChange={handleUbahHargaBeli}
-                      required
-                      step={1000}
-                      type="number"
-                      value={hargaBeliStr}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="sm:col-span-2">
-                  <label
-                    className="mb-1.5 block text-xs font-semibold text-slate-700"
-                    htmlFor="transaksi-alasan-keluar"
-                  >
-                    Alasan Barang Keluar
-                  </label>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-                    id="transaksi-alasan-keluar"
-                    onChange={handleUbahAlasanKeluar}
-                    value={alasanKeluar}
-                  >
-                    {ALASAN_KELUAR_OPTIONS.map((opsi) => (
-                      <option key={opsi.id} value={opsi.id}>
-                        {opsi.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div>
+                <label
+                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  htmlFor="transaksi-harga-beli"
+                >
+                  Harga Beli Satuan (Rp)
+                </label>
+                <input
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                  id="transaksi-harga-beli"
+                  min={0}
+                  onChange={handleUbahHargaBeli}
+                  required
+                  step={1000}
+                  type="number"
+                  value={hargaBeliStr}
+                />
+              </div>
 
               <div className="sm:col-span-2">
                 <label
@@ -900,11 +762,7 @@ export const TransactionRecordingPage = ({
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
                   id="transaksi-keterangan"
                   onChange={handleUbahKeterangan}
-                  placeholder={
-                    mode === "masuk"
-                      ? "Contoh: Pengadaan PO-2026-145 dari supplier utama"
-                      : "Contoh: Distribusi rutin ke Toko Cabang Utara atau catatan penyesuaian"
-                  }
+                  placeholder="Contoh: Pengadaan PO-2026-145 dari distributor resmi"
                   type="text"
                   value={keterangan}
                 />
@@ -935,13 +793,12 @@ export const TransactionRecordingPage = ({
                 type="submit"
               >
                 <Save className="h-4 w-4" />
-                <span>Simpan Transaksi</span>
+                <span>Simpan Barang Masuk</span>
               </button>
             </div>
           </div>
 
           <TransactionPreviewCard
-            mode={mode}
             pratinjau={pratinjau}
             produk={produkTerpilih}
           />

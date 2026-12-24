@@ -4,6 +4,7 @@ import {
   Filter,
   Minus,
   Package,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -98,6 +99,7 @@ const StatusPillButton = ({
 
 interface StockRowProps {
   bisaEditStok: boolean;
+  onEditProduk: (produk: Produk) => void;
   onHapusProduk: (produk: Produk) => void;
   onKurangiStok: (produk: Produk) => void;
   onTambahStok: (produk: Produk) => void;
@@ -107,12 +109,17 @@ interface StockRowProps {
 const StockRow = ({
   bisaEditStok,
   produk,
+  onEditProduk,
   onTambahStok,
   onKurangiStok,
   onHapusProduk,
 }: StockRowProps) => {
   const status = tentukanStatusStok(produk);
   const gayaStatus = BADGE_STATUS_STYLE[status];
+
+  const handleEdit = useCallback(() => {
+    onEditProduk(produk);
+  }, [produk, onEditProduk]);
 
   const handleTambah = useCallback(() => {
     onTambahStok(produk);
@@ -159,11 +166,13 @@ const StockRow = ({
 
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
         <p className="text-sm font-semibold text-[#1B1416] tabular-nums">
-          {formatRupiah(produk.hargaModalRataRata)}
+          {formatRupiah(produk.hargaJual)}
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          Rata-rata / {produk.satuan}
-        </p>
+        {bisaEditStok ? (
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            HPP {formatRupiah(produk.hargaModalRataRata)}
+          </p>
+        ) : null}
       </td>
 
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
@@ -225,6 +234,17 @@ const StockRow = ({
             </button>
 
             <button
+              aria-label={`Edit ${produk.nama}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-[#6E1F2F]/40 hover:bg-[#F6EBEE] hover:text-[#6E1F2F]"
+              data-testid={`btn-edit-${produk.sku}`}
+              onClick={handleEdit}
+              title="Edit detail & harga jual produk"
+              type="button"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+
+            <button
               aria-label={`Hapus ${produk.nama}`}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
               onClick={handleHapus}
@@ -243,12 +263,17 @@ const StockRow = ({
 const StockMobileCard = ({
   bisaEditStok,
   produk,
+  onEditProduk,
   onTambahStok,
   onKurangiStok,
   onHapusProduk,
 }: StockRowProps) => {
   const status = tentukanStatusStok(produk);
   const gayaStatus = BADGE_STATUS_STYLE[status];
+
+  const handleEdit = useCallback(() => {
+    onEditProduk(produk);
+  }, [produk, onEditProduk]);
 
   const handleTambah = useCallback(() => {
     onTambahStok(produk);
@@ -300,14 +325,16 @@ const StockMobileCard = ({
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
           <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-            Harga Modal (HPP)
+            Harga Satuan
           </p>
           <p className="mt-0.5 text-sm font-bold text-[#1B1416] tabular-nums">
-            {formatRupiah(produk.hargaModalRataRata)}
+            {formatRupiah(produk.hargaJual)}
           </p>
-          <p className="text-[11px] text-slate-500 tabular-nums">
-            Nilai {formatRupiah(produk.stok * produk.hargaModalRataRata)}
-          </p>
+          {bisaEditStok ? (
+            <p className="text-[11px] text-slate-500 tabular-nums">
+              HPP {formatRupiah(produk.hargaModalRataRata)}
+            </p>
+          ) : null}
         </div>
 
         <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
@@ -348,6 +375,15 @@ const StockMobileCard = ({
           </button>
 
           <button
+            aria-label={`Edit ${produk.nama}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-[#6E1F2F]/40 hover:bg-[#F6EBEE] hover:text-[#6E1F2F]"
+            onClick={handleEdit}
+            type="button"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+
+          <button
             aria-label={`Hapus ${produk.nama}`}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
             onClick={handleHapus}
@@ -367,6 +403,7 @@ interface StockListPageProps {
   onBukaTambahProduk: () => void;
   onEksporExcel: () => void;
   onKurangiStokProduk: (produk: Produk) => void;
+  onMintaEditProduk: (produk: Produk) => void;
   onMintaHapusProduk: (produk: Produk) => void;
   onTambahStokProduk: (produk: Produk) => void;
   onUbahKataKunci: (nilai: string) => void;
@@ -384,6 +421,7 @@ export const StockListPage = ({
   sedangEksporExcel,
   onTambahStokProduk,
   onKurangiStokProduk,
+  onMintaEditProduk,
   onMintaHapusProduk,
 }: StockListPageProps) => {
   const [kategoriAktif, setKategoriAktif] = useState("semua");
@@ -472,11 +510,18 @@ export const StockListPage = ({
           </h1>
           <p className="mt-1 text-sm text-slate-500 tabular-nums">
             {formatAngka(produkList.length)} SKU aktif •{" "}
-            {formatAngka(ringkasanStatus.totalUnit)} total unit • Nilai
-            persediaan{" "}
-            <strong className="text-[#1B1416]">
-              {formatRupiah(ringkasanStatus.nilaiTotal)}
-            </strong>
+            {formatAngka(ringkasanStatus.totalUnit)} total unit
+            {bisaEditStok ? (
+              <>
+                {" "}
+                • Nilai persediaan{" "}
+                <strong className="text-[#1B1416]">
+                  {formatRupiah(ringkasanStatus.nilaiTotal)}
+                </strong>
+              </>
+            ) : (
+              " • Mode lihat stok (Kasir)"
+            )}
           </p>
         </div>
 
@@ -630,6 +675,7 @@ export const StockListPage = ({
               <StockMobileCard
                 bisaEditStok={bisaEditStok}
                 key={produk.id}
+                onEditProduk={onMintaEditProduk}
                 onHapusProduk={onMintaHapusProduk}
                 onKurangiStok={onKurangiStokProduk}
                 onTambahStok={onTambahStokProduk}
@@ -646,7 +692,7 @@ export const StockListPage = ({
                 <th className="px-5 py-3">SKU</th>
                 <th className="px-4 py-3">Nama Produk</th>
                 <th className="px-4 py-3">Kategori</th>
-                <th className="px-4 py-3 text-right">Harga Modal (HPP)</th>
+                <th className="px-4 py-3 text-right">Harga Satuan</th>
                 <th className="px-4 py-3 text-right">Jumlah Stok</th>
                 <th className="px-4 py-3">Status</th>
                 {bisaEditStok ? (
@@ -677,6 +723,7 @@ export const StockListPage = ({
                   <StockRow
                     bisaEditStok={bisaEditStok}
                     key={produk.id}
+                    onEditProduk={onMintaEditProduk}
                     onHapusProduk={onMintaHapusProduk}
                     onKurangiStok={onKurangiStokProduk}
                     onTambahStok={onTambahStokProduk}

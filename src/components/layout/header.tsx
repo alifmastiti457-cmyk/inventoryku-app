@@ -297,11 +297,11 @@ export const Header = ({
 
         <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto sm:flex-1 sm:justify-end">
           <button
-            aria-label="Scan barcode atau QR produk"
+            aria-label="Scan barcode produk atau QR nota"
             className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6E1F2F] transition-colors hover:bg-white"
             data-testid="btn-buka-scanner"
             onClick={onBukaScanner}
-            title="Scan Barcode / QR Produk"
+            title="Scan Barcode / QR Nota"
             type="button"
           >
             <ScanBarcode className="h-4 w-4" />
@@ -319,7 +319,7 @@ export const Header = ({
               className="glass-pill w-full rounded-full py-2 pr-12 pl-10 text-xs text-slate-800 placeholder:text-slate-500 focus:border-[#6E1F2F]/60 focus:bg-white focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
               id="pencarian-produk-header"
               onChange={handleUbahInputCari}
-              placeholder="Cari produk, SKU, referensi..."
+              placeholder="Cari produk, SKU, nota..."
               ref={searchInputRef}
               type="search"
               value={kataKunci}
@@ -452,10 +452,10 @@ export const Header = ({
                   className="block truncate text-xs leading-tight font-bold text-[#1B1416]"
                   data-testid="header-nama-admin"
                 >
-                  {pengaturan.namaAdmin}
+                  {peran === "kasir" ? "Kasir" : pengaturan.namaAdmin}
                 </span>
                 <span className="block truncate text-[11px] text-slate-600">
-                  {pengaturan.jabatanAdmin}
+                  {peran === "kasir" ? "Akses Kasir" : pengaturan.jabatanAdmin}
                 </span>
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
@@ -481,7 +481,7 @@ export const Header = ({
                       {konfirmasiKosongkan ? (
                         <div className="rounded-2xl border border-[#6E1F2F]/25 bg-[#F6EBEE]/70 p-2.5">
                           <p className="text-[11px] font-semibold text-[#6E1F2F]">
-                            Kosongkan semua stok & mutasi jadi 0?
+                            Kosongkan semua stok & transaksi jadi 0?
                           </p>
                           <div className="mt-2 flex items-center gap-1.5">
                             <button
@@ -522,7 +522,12 @@ export const Header = ({
                         <span>Muat Ulang Data Awal</span>
                       </button>
                     </>
-                  ) : null}
+                  ) : (
+                    <p className="rounded-xl bg-[#F8F5F0] px-3 py-2 text-[11px] text-[#6D625D]">
+                      Mode <strong>Kasir</strong>: hanya dapat melihat stok dan
+                      mencatat penjualan.
+                    </p>
+                  )}
 
                   <button
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DFD4C8] bg-white px-3 py-2 text-xs font-semibold text-[#1B1416] transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"

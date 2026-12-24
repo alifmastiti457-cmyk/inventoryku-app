@@ -26,6 +26,7 @@ export const AddProductModal = ({
   const [stokAwalStr, setStokAwalStr] = useState("10");
   const [batasMinStr, setBatasMinStr] = useState(String(batasMinimumDefault));
   const [hargaModalStr, setHargaModalStr] = useState("15000");
+  const [hargaJualStr, setHargaJualStr] = useState("20000");
   const [gambarUrl, setGambarUrl] = useState("");
   const [pesanError, setPesanError] = useState<string | null>(null);
 
@@ -40,6 +41,7 @@ export const AddProductModal = ({
     setStokAwalStr("10");
     setBatasMinStr(String(batasMinimumDefault));
     setHargaModalStr("15000");
+    setHargaJualStr("20000");
     setGambarUrl("");
     setPesanError(null);
   }, [terbuka, batasMinimumDefault, daftarKategori]);
@@ -87,6 +89,13 @@ export const AddProductModal = ({
     []
   );
 
+  const handleUbahHargaJual = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setHargaJualStr(event.target.value);
+    },
+    []
+  );
+
   const handleUbahGambarUrl = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setGambarUrl(event.target.value);
@@ -113,6 +122,7 @@ export const AddProductModal = ({
         stokAwal: Number.parseInt(stokAwalStr, 10),
         batasStokMinimum: Number.parseInt(batasMinStr, 10),
         hargaModalAwal: Number.parseInt(hargaModalStr, 10),
+        hargaJual: Number.parseInt(hargaJualStr, 10),
         gambarUrl: gambarUrl.trim() || undefined,
       });
       onTutup();
@@ -283,23 +293,44 @@ export const AddProductModal = ({
             </div>
           </div>
 
-          <div>
-            <label
-              className="mb-1.5 block text-xs font-semibold text-slate-700"
-              htmlFor="produk-baru-modal"
-            >
-              Harga Modal Awal / HPP (Rp)
-            </label>
-            <input
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-              id="produk-baru-modal"
-              min={0}
-              onChange={handleUbahHargaModal}
-              required
-              step={1000}
-              type="number"
-              value={hargaModalStr}
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+                htmlFor="produk-baru-modal"
+              >
+                Harga Modal Awal (Rp)
+              </label>
+              <input
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                id="produk-baru-modal"
+                min={0}
+                onChange={handleUbahHargaModal}
+                required
+                step={1000}
+                type="number"
+                value={hargaModalStr}
+              />
+            </div>
+
+            <div>
+              <label
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+                htmlFor="produk-baru-jual"
+              >
+                Harga Jual (Rp)
+              </label>
+              <input
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                id="produk-baru-jual"
+                min={0}
+                onChange={handleUbahHargaJual}
+                required
+                step={1000}
+                type="number"
+                value={hargaJualStr}
+              />
+            </div>
           </div>
 
           <div>

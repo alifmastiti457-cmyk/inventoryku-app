@@ -385,3 +385,27 @@
     transform: none;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .receipt-print-area,
+  .receipt-print-area * {
+    visibility: visible;
+  }
+  .receipt-print-area {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    width: 80mm;
+    max-width: 80mm;
+    padding: 4mm;
+    margin: 0;
+    background: #ffffff;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    transform: translateX(-50%);
+  }
+}

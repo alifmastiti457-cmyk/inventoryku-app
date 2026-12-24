@@ -1,7 +1,7 @@
 import { buatStateKosong } from "../domain/inventory-engine";
 import { buatDataSeedInventori } from "../domain/seed-data";
 import type { PengaturanAplikasi, StateInventori } from "../domain/types";
-import { LABEL_ALASAN_MUTASI, PENGATURAN_DEFAULT } from "../domain/types";
+import { PENGATURAN_DEFAULT } from "../domain/types";
 
 export interface BackupInventori {
   dieksporPada: string;
@@ -20,12 +20,10 @@ export interface InventoryRepository {
   saveSettings: (settings: PengaturanAplikasi) => void;
 }
 
-const STORAGE_KEY = "inventoriku:state:v3";
-const LEGACY_STORAGE_KEYS = ["inventoriku:state:v1", "inventoriku:state:v2"];
+const STORAGE_KEY = "inventoriku:state:v2";
+const LEGACY_STORAGE_KEYS = ["inventoriku:state:v1", "inventoriku:state:v3"];
 const SETTINGS_KEY = "inventoriku:settings:v1";
 const REGEX_PRODUK_SEED = /^prd-(?:0[1-9]|[12]\d|30)$/u;
-
-const ALASAN_VALID_SET = new Set<string>(Object.keys(LABEL_ALASAN_MUTASI));
 
 const lengkapiGambarProdukSeed = (state: StateInventori): StateInventori => {
   let adaPerubahan = false;
@@ -87,6 +85,7 @@ const isValidProduk = (value: unknown): boolean => {
     isNonNegativeInt(p.stok) &&
     isNonNegativeInt(p.batasStokMinimum) &&
     isNonNegativeFinite(p.hargaModalRataRata) &&
+    isNonNegativeFinite(p.hargaJual) &&
     isSafeImageUrl(p.gambarUrl)
   );
 };
@@ -105,7 +104,6 @@ const isValidMutasi = (value: unknown): boolean => {
     isNonEmptyString(m.dibuatPada) &&
     (m.tipe === "masuk" || m.tipe === "keluar") &&
     typeof m.alasan === "string" &&
-    ALASAN_VALID_SET.has(m.alasan) &&
     typeof m.catatan === "string" &&
     isNonNegativeInt(m.jumlah) &&
     (m.jumlah as number) > 0 &&
@@ -113,6 +111,55 @@ const isValidMutasi = (value: unknown): boolean => {
     isNonNegativeInt(m.stokSesudah) &&
     isNonNegativeFinite(m.hargaModalSatuan) &&
     isNonNegativeFinite(m.totalNilaiModal)
+  );
+};
+
+const isValidItemPenjualan = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const item = value as Record<string, unknown>;
+  return (
+    isNonEmptyString(item.produkId) &&
+    isNonEmptyString(item.sku) &&
+    isNonEmptyString(item.namaProduk) &&
+    isNonNegativeInt(item.jumlah) &&
+    (item.jumlah as number) > 0 &&
+    isNonNegativeFinite(item.hargaJualSatuan) &&
+    isNonNegativeFinite(item.hargaModalSatuan)
+  );
+};
+
+const isValidMetodePembayaran = (value: unknown): boolean =>
+  value === undefined || value === "tunai" || value === "non_tunai";
+
+const isValidKanalNonTunai = (value: unknown): boolean =>
+  value === undefined ||
+  value === "qris" ||
+  value === "transfer" ||
+  value === "ewallet" ||
+  value === "debit";
+
+const isValidPenjualan = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const p = value as Record<string, unknown>;
+  return (
+    isNonEmptyString(p.id) &&
+    isNonEmptyString(p.kodeReferensi) &&
+    isNonEmptyString(p.pelanggan) &&
+    isNonEmptyString(p.dibuatPada) &&
+    typeof p.catatan === "string" &&
+    isValidMetodePembayaran(p.metodePembayaran) &&
+    isValidKanalNonTunai(p.kanalPembayaran) &&
+    (p.referensiPembayaran === undefined ||
+      typeof p.referensiPembayaran === "string") &&
+    (p.uangDiterima === undefined || isNonNegativeFinite(p.uangDiterima)) &&
+    isNonNegativeFinite(p.totalPenjualan) &&
+    isNonNegativeInt(p.totalUnit) &&
+    Array.isArray(p.items) &&
+    p.items.every(isValidItemPenjualan)
   );
 };
 
@@ -124,10 +171,13 @@ export const isValidState = (value: unknown): value is StateInventori => {
   return (
     Array.isArray(candidate.produk) &&
     Array.isArray(candidate.mutasi) &&
+    Array.isArray(candidate.penjualan) &&
     isNonNegativeInt(candidate.nomorUrutMasuk) &&
     isNonNegativeInt(candidate.nomorUrutKeluar) &&
+    isNonNegativeInt(candidate.nomorUrutPenjualan) &&
     candidate.produk.every(isValidProduk) &&
-    candidate.mutasi.every(isValidMutasi)
+    candidate.mutasi.every(isValidMutasi) &&
+    candidate.penjualan.every(isValidPenjualan)
   );
 };
 
@@ -204,11 +254,11 @@ export const createLocalStorageInventoryRepository =
         return buatDataSeedInventori();
       }
       try {
+        for (const legacyKey of LEGACY_STORAGE_KEYS) {
+          window.localStorage.removeItem(legacyKey);
+        }
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          for (const legacyKey of LEGACY_STORAGE_KEYS) {
-            window.localStorage.removeItem(legacyKey);
-          }
           const seed = buatDataSeedInventori();
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
           return seed;

@@ -1,5 +1,10 @@
-import { formatAngka, formatRupiah } from "../domain/formatters";
-import type { PeringatanStok } from "../domain/types";
+import {
+  formatAngka,
+  formatRupiah,
+  formatWaktuMutasi,
+} from "../domain/formatters";
+import { formatLabelPembayaran } from "../domain/inventory-engine";
+import type { Penjualan, PeringatanStok } from "../domain/types";
 
 const REGEX_NON_DIGIT = /\D+/gu;
 
@@ -51,5 +56,47 @@ export const buatPesanPeringatanWhatsApp = (params: {
     ...barisItem,
     "",
     `Estimasi anggaran restok: *${formatRupiah(totalEstimasi)}*`,
+  ].join("\n");
+};
+
+export const buatPesanNotaWhatsApp = (params: {
+  namaGudang: string;
+  penjualan: Penjualan;
+}): string => {
+  const { namaGudang, penjualan } = params;
+  const barisItem = penjualan.items.map(
+    (item, idx) =>
+      `${idx + 1}. ${item.namaProduk} (${formatAngka(item.jumlah)}x @ ${formatRupiah(item.hargaJualSatuan)}) = ${formatRupiah(item.jumlah * item.hargaJualSatuan)}`
+  );
+
+  const labelBayar = formatLabelPembayaran(penjualan);
+  const barisPembayaran: string[] = [`Metode Bayar: ${labelBayar}`];
+  if (penjualan.referensiPembayaran) {
+    barisPembayaran.push(`Ref. Bayar: ${penjualan.referensiPembayaran}`);
+  }
+  if (
+    (penjualan.metodePembayaran ?? "tunai") === "tunai" &&
+    penjualan.uangDiterima !== undefined
+  ) {
+    const kembalian = Math.max(
+      0,
+      penjualan.uangDiterima - penjualan.totalPenjualan
+    );
+    barisPembayaran.push(
+      `Tunai Diterima: ${formatRupiah(penjualan.uangDiterima)} | Kembalian: ${formatRupiah(kembalian)}`
+    );
+  }
+
+  return [
+    `*NOTA PENJUALAN — ${namaGudang}*`,
+    `No. Nota: ${penjualan.kodeReferensi}`,
+    `Waktu: ${formatWaktuMutasi(penjualan.dibuatPada)}`,
+    `Pelanggan: ${penjualan.pelanggan}`,
+    ...barisPembayaran,
+    "",
+    ...barisItem,
+    "",
+    `*Total Pembayaran: ${formatRupiah(penjualan.totalPenjualan)}*`,
+    "Terima kasih telah berbelanja!",
   ].join("\n");
 };

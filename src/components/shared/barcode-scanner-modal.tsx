@@ -218,7 +218,7 @@ export const BarcodeScannerModal = ({
         }
 
         setStatusKamera("aktif");
-        setPesanKamera("Arahkan kamera ke barcode atau QR produk...");
+        setPesanKamera("Arahkan kamera ke barcode produk atau QR nota...");
       } catch (err) {
         if (aktif) {
           setStatusKamera("error");
@@ -342,7 +342,7 @@ export const BarcodeScannerModal = ({
                 className="text-base font-bold text-[#1B1416]"
                 id="judul-modal-scanner"
               >
-                Scan Barcode & QR Produk
+                Scan Barcode & QR Nota
               </h2>
               <p className="text-xs text-[#6D625D]">
                 Kamera langsung, upload foto barcode, atau ketik SKU
@@ -416,7 +416,7 @@ export const BarcodeScannerModal = ({
               <input
                 className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2 pr-3 pl-9 text-xs text-[#1B1416] placeholder:text-[#786D68] focus:border-[#6E1F2F] focus:outline-none"
                 onChange={handleUbahKodeManual}
-                placeholder="Atau ketik SKU / kode produk (mis. SMB-BRS-5KG)"
+                placeholder="Atau ketik SKU / No. Nota (mis. SMB-BRS-5KG)"
                 type="text"
                 value={kodeManual}
               />

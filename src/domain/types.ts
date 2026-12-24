@@ -2,11 +2,11 @@ export type TipeMutasi = "masuk" | "keluar";
 
 export type AlasanBarangMasuk =
   | "pembelian_pemasok"
-  | "retur_toko"
+  | "retur_pelanggan"
   | "penyesuaian_naik";
 
 export type AlasanBarangKeluar =
-  | "distribusi_toko"
+  | "penjualan"
   | "rusak"
   | "hilang"
   | "retur_pemasok"
@@ -18,6 +18,7 @@ export interface Produk {
   batasStokMinimum: number;
   diperbaruiPada: string;
   gambarUrl?: string;
+  hargaJual: number;
   hargaModalRataRata: number;
   id: string;
   kategori: string;
@@ -36,6 +37,7 @@ export interface MutasiStok {
   jumlah: number;
   kodeReferensi: string;
   namaProduk: string;
+  penjualanId?: string;
   produkId: string;
   sku: string;
   stokSebelum: number;
@@ -44,10 +46,52 @@ export interface MutasiStok {
   totalNilaiModal: number;
 }
 
+export interface ItemPenjualan {
+  hargaJualSatuan: number;
+  hargaModalSatuan: number;
+  jumlah: number;
+  namaProduk: string;
+  produkId: string;
+  sku: string;
+}
+
+export type MetodePembayaran = "tunai" | "non_tunai";
+
+export type KanalNonTunai = "qris" | "transfer" | "ewallet" | "debit";
+
+export const LABEL_METODE_PEMBAYARAN: Record<MetodePembayaran, string> = {
+  tunai: "Tunai",
+  non_tunai: "Non-Tunai",
+};
+
+export const LABEL_KANAL_NON_TUNAI: Record<KanalNonTunai, string> = {
+  qris: "QRIS",
+  transfer: "Transfer Bank",
+  ewallet: "E-Wallet",
+  debit: "Kartu Debit/Kredit",
+};
+
+export interface Penjualan {
+  catatan: string;
+  dibuatPada: string;
+  id: string;
+  items: ItemPenjualan[];
+  kanalPembayaran?: KanalNonTunai;
+  kodeReferensi: string;
+  metodePembayaran?: MetodePembayaran;
+  pelanggan: string;
+  referensiPembayaran?: string;
+  totalPenjualan: number;
+  totalUnit: number;
+  uangDiterima?: number;
+}
+
 export interface StateInventori {
   mutasi: MutasiStok[];
   nomorUrutKeluar: number;
   nomorUrutMasuk: number;
+  nomorUrutPenjualan: number;
+  penjualan: Penjualan[];
   produk: Produk[];
 }
 
@@ -88,7 +132,7 @@ export interface RingkasanKpi {
   nilaiPersediaan: number;
   totalSkuAktif: number;
   totalStokUnit: number;
-  unitDistribusiTokoPeriode: number;
+  unitKeluarPenjualanPeriode: number;
 }
 
 export type MenuSidebarId =
@@ -96,10 +140,11 @@ export type MenuSidebarId =
   | "produk"
   | "mutasi"
   | "laporan"
+  | "penjualan"
   | "peringatan"
   | "pengaturan";
 
-export type PeranPengguna = "admin";
+export type PeranPengguna = "admin" | "kasir";
 
 export interface SesiPengguna {
   labelPeran: string;
@@ -113,9 +158,11 @@ export const MENU_IZIN_PERAN: Record<PeranPengguna, MenuSidebarId[]> = {
     "produk",
     "mutasi",
     "laporan",
+    "penjualan",
     "peringatan",
     "pengaturan",
   ],
+  kasir: ["dashboard", "produk", "penjualan"],
 };
 
 export interface PengaturanAplikasi {
@@ -137,6 +184,18 @@ export const PENGATURAN_DEFAULT: PengaturanAplikasi = {
   batasStokMinimumDefault: 10,
   periodeDefault: "30d",
 };
+
+export interface RingkasanPenjualan {
+  jumlahNonTunai: number;
+  jumlahTransaksi: number;
+  jumlahTunai: number;
+  omzetNonTunai: number;
+  omzetTunai: number;
+  totalHpp: number;
+  totalLabaKotor: number;
+  totalOmzet: number;
+  totalUnitTerjual: number;
+}
 
 export interface KomposisiKategoriLaporan {
   jumlahSku: number;
@@ -172,10 +231,10 @@ export interface RingkasanLaporanPersediaan {
 }
 
 export const LABEL_ALASAN_MUTASI: Record<AlasanMutasi, string> = {
-  pembelian_pemasok: "Pembelian dari Pemasok",
-  retur_toko: "Retur dari Toko",
+  pembelian_pemasok: "Pembelian Pemasok",
+  retur_pelanggan: "Retur Pelanggan",
   penyesuaian_naik: "Penyesuaian Naik",
-  distribusi_toko: "Distribusi ke Toko",
+  penjualan: "Penjualan",
   rusak: "Barang Rusak",
   hilang: "Barang Hilang",
   retur_pemasok: "Retur ke Pemasok",

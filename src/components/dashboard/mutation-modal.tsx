@@ -22,7 +22,7 @@ interface MutationModalProps {
   onSimpanKeluar: (payload: {
     produkId: string;
     jumlah: number;
-    alasan: AlasanBarangKeluar;
+    alasan: Exclude<AlasanBarangKeluar, "penjualan">;
     catatan: string;
   }) => void;
   onSimpanMasuk: (payload: {
@@ -39,16 +39,15 @@ interface MutationModalProps {
 }
 
 const ALASAN_MASUK_OPTIONS: Array<{ id: AlasanBarangMasuk; label: string }> = [
-  { id: "pembelian_pemasok", label: "Pembelian dari Pemasok" },
-  { id: "retur_toko", label: "Retur dari Toko" },
+  { id: "pembelian_pemasok", label: "Pembelian Pemasok" },
+  { id: "retur_pelanggan", label: "Retur Pelanggan" },
   { id: "penyesuaian_naik", label: "Penyesuaian Naik (Koreksi)" },
 ];
 
 const ALASAN_KELUAR_OPTIONS: Array<{
-  id: AlasanBarangKeluar;
+  id: Exclude<AlasanBarangKeluar, "penjualan">;
   label: string;
 }> = [
-  { id: "distribusi_toko", label: "Distribusi ke Toko" },
   { id: "rusak", label: "Barang Rusak" },
   { id: "hilang", label: "Barang Hilang" },
   { id: "retur_pemasok", label: "Retur ke Pemasok" },
@@ -74,7 +73,7 @@ export const MutationModal = ({
   const [alasanMasuk, setAlasanMasuk] =
     useState<AlasanBarangMasuk>("pembelian_pemasok");
   const [alasanKeluar, setAlasanKeluar] =
-    useState<AlasanBarangKeluar>("distribusi_toko");
+    useState<Exclude<AlasanBarangKeluar, "penjualan">>("rusak");
   const [catatan, setCatatan] = useState("");
   const [pesanError, setPesanError] = useState<string | null>(null);
 
@@ -91,7 +90,7 @@ export const MutationModal = ({
     setJumlahStr(String(preset?.jumlah ?? (tipeAwal === "masuk" ? 10 : 1)));
     setHargaBeliStr(String(targetProduk?.hargaModalRataRata ?? 0));
     setAlasanMasuk("pembelian_pemasok");
-    setAlasanKeluar("distribusi_toko");
+    setAlasanKeluar("rusak");
     setCatatan("");
     setPesanError(null);
   }, [terbuka, preset, produkList]);
@@ -142,7 +141,9 @@ export const MutationModal = ({
 
   const handleUbahAlasanKeluar = useCallback(
     (event: ChangeEvent<HTMLSelectElement>) => {
-      setAlasanKeluar(event.target.value as AlasanBarangKeluar);
+      setAlasanKeluar(
+        event.target.value as Exclude<AlasanBarangKeluar, "penjualan">
+      );
     },
     []
   );
@@ -279,7 +280,7 @@ export const MutationModal = ({
               type="button"
             >
               <ArrowUpRight className="h-4 w-4" />
-              <span>Barang Keluar</span>
+              <span>Barang Keluar (Non-Penjualan)</span>
             </button>
           </div>
 
@@ -402,8 +403,8 @@ export const MutationModal = ({
               onChange={handleUbahCatatan}
               placeholder={
                 tipe === "masuk"
-                  ? "Contoh: Restok PO-2026-140 dari supplier"
-                  : "Contoh: Distribusi ke Toko Cabang Utara atau barang rusak"
+                  ? "Contoh: Restok PO-2026-140 dari distributor"
+                  : "Contoh: Kemasan rusak saat bongkar muat"
               }
               type="text"
               value={catatan}

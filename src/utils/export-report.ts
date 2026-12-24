@@ -6,14 +6,18 @@ import {
   toDateKey,
 } from "../domain/formatters";
 import {
+  formatLabelPembayaran,
   hitungNilaiPersediaan,
+  hitungRingkasanPenjualan,
   tentukanStatusStok,
 } from "../domain/inventory-engine";
 import type {
   FilterTanggal,
   MutasiStok,
+  Penjualan,
   Produk,
   RingkasanLaporanPersediaan,
+  RingkasanPenjualan,
   StateInventori,
   StatusStokProduk,
 } from "../domain/types";
@@ -30,7 +34,9 @@ export interface PayloadEksporLaporan {
   laporan: RingkasanLaporanPersediaan;
   mutasiPeriode: MutasiStok[];
   namaGudang: string;
+  penjualanPeriode?: Penjualan[];
   produkList: Produk[];
+  ringkasanPenjualan?: RingkasanPenjualan;
 }
 
 const buatNamaBerkas = (
@@ -47,7 +53,8 @@ export const eksporLaporanPdf = async (
     import("jspdf-autotable"),
   ]);
 
-  const { namaGudang, filterTanggal, laporan, produkList } = payload;
+  const { namaGudang, filterTanggal, laporan, produkList, ringkasanPenjualan } =
+    payload;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const lebarHalaman = doc.internal.pageSize.getWidth();
 
@@ -57,7 +64,7 @@ export const eksporLaporanPdf = async (
   doc.setTextColor(248, 245, 240);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("InventoriKu — Laporan Persediaan", 14, 15);
+  doc.text("InventoriKu — Laporan Persediaan & Penjualan", 14, 15);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -103,20 +110,73 @@ export const eksporLaporanPdf = async (
     ],
   });
 
-  const posisiSetelahRingkasan =
+  let posisiY =
     (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable
       ?.finalY ?? 96;
+  let nomorBagian = 2;
+
+  if (ringkasanPenjualan) {
+    const selisihKas =
+      ringkasanPenjualan.totalOmzet - laporan.masukPeriodeNilai;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(
+      `${nomorBagian}. Ringkasan Penjualan & Pemasukan / Pengeluaran`,
+      14,
+      posisiY + 10
+    );
+
+    autoTable(doc, {
+      startY: posisiY + 14,
+      theme: "grid",
+      headStyles: { fillColor: [110, 31, 47], textColor: 255, fontSize: 9 },
+      bodyStyles: { fontSize: 8.5, textColor: [27, 20, 22] },
+      head: [["Indikator Keuangan", "Nilai", "Keterangan"]],
+      body: [
+        [
+          "Pemasukan Penjualan (Omzet)",
+          formatRupiah(ringkasanPenjualan.totalOmzet),
+          `${formatAngka(ringkasanPenjualan.jumlahTransaksi)} nota • ${formatAngka(ringkasanPenjualan.totalUnitTerjual)} unit terjual`,
+        ],
+        [
+          "Pembayaran Tunai vs Non-Tunai",
+          formatRupiah(ringkasanPenjualan.omzetTunai),
+          `Non-Tunai: ${formatRupiah(ringkasanPenjualan.omzetNonTunai)} (${ringkasanPenjualan.jumlahNonTunai} transaksi)`,
+        ],
+        [
+          "Estimasi Laba Kotor (Omzet - HPP)",
+          formatRupiah(ringkasanPenjualan.totalLabaKotor),
+          `Total HPP Terjual: ${formatRupiah(ringkasanPenjualan.totalHpp)}`,
+        ],
+        [
+          "Pengeluaran Pengadaan Barang Masuk",
+          formatRupiah(laporan.masukPeriodeNilai),
+          `+${formatAngka(laporan.masukPeriodeUnit)} unit barang masuk`,
+        ],
+        [
+          "Arus Kas Bersih Periode",
+          formatRupiah(selisihKas),
+          "Pemasukan penjualan dikurangi pengeluaran pengadaan",
+        ],
+      ],
+    });
+
+    posisiY =
+      (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable
+        ?.finalY ?? posisiY + 56;
+    nomorBagian += 1;
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(
-    "2. Komposisi Nilai Berdasarkan Kategori",
+    `${nomorBagian}. Komposisi Nilai Berdasarkan Kategori`,
     14,
-    posisiSetelahRingkasan + 10
+    posisiY + 10
   );
 
   autoTable(doc, {
-    startY: posisiSetelahRingkasan + 14,
+    startY: posisiY + 14,
     theme: "striped",
     headStyles: { fillColor: [27, 20, 22], textColor: 255, fontSize: 9 },
     bodyStyles: { fontSize: 8.5, textColor: [27, 20, 22] },
@@ -156,7 +216,11 @@ export const eksporLaporanPdf = async (
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text("3. Rincian Daftar Stok Aktif", 14, posisiSetelahKategori + 10);
+  doc.text(
+    `${nomorBagian + 1}. Rincian Daftar Stok Aktif`,
+    14,
+    posisiSetelahKategori + 10
+  );
 
   autoTable(doc, {
     startY: posisiSetelahKategori + 14,
@@ -199,7 +263,63 @@ export const eksporLaporanExcel = async (
   payload: PayloadEksporLaporan
 ): Promise<string> => {
   const { default: writeXlsxFile } = await import("write-excel-file/browser");
-  const { filterTanggal, laporan, produkList, mutasiPeriode } = payload;
+  const {
+    filterTanggal,
+    laporan,
+    produkList,
+    mutasiPeriode,
+    penjualanPeriode = [],
+    ringkasanPenjualan,
+  } = payload;
+
+  const barisKeuanganExcel = ringkasanPenjualan
+    ? [
+        [
+          { value: "Pemasukan Penjualan / Omzet (IDR)" },
+          {
+            value: ringkasanPenjualan.totalOmzet,
+            type: Number,
+            format: "#,##0",
+          },
+        ],
+        [
+          { value: "Omzet Tunai (IDR)" },
+          {
+            value: ringkasanPenjualan.omzetTunai,
+            type: Number,
+            format: "#,##0",
+          },
+        ],
+        [
+          { value: "Omzet Non-Tunai (IDR)" },
+          {
+            value: ringkasanPenjualan.omzetNonTunai,
+            type: Number,
+            format: "#,##0",
+          },
+        ],
+        [
+          { value: "Estimasi Laba Kotor (IDR)" },
+          {
+            value: ringkasanPenjualan.totalLabaKotor,
+            type: Number,
+            format: "#,##0",
+          },
+        ],
+        [
+          { value: "Pengeluaran Pengadaan Barang Masuk (IDR)" },
+          { value: laporan.masukPeriodeNilai, type: Number, format: "#,##0" },
+        ],
+        [
+          { value: "Arus Kas Bersih Periode (IDR)" },
+          {
+            value: ringkasanPenjualan.totalOmzet - laporan.masukPeriodeNilai,
+            type: Number,
+            format: "#,##0",
+          },
+        ],
+      ]
+    : [];
 
   const sheetRingkasan = {
     sheet: "Ringkasan & Kategori",
@@ -257,6 +377,7 @@ export const eksporLaporanExcel = async (
         { value: "Barang Keluar Periode (Unit)" },
         { value: laporan.keluarPeriodeUnit, type: Number },
       ],
+      ...barisKeuanganExcel,
       [],
       [
         { value: "Kategori", fontWeight: "bold" as const },
@@ -358,10 +479,46 @@ export const eksporLaporanExcel = async (
     ],
   };
 
+  const sheetPenjualanPeriode = {
+    sheet: "Penjualan Periode",
+    columns: [
+      { width: 18 },
+      { width: 20 },
+      { width: 24 },
+      { width: 22 },
+      { width: 12 },
+      { width: 20 },
+      { width: 20 },
+    ],
+    data: [
+      [
+        { value: "No. Nota", fontWeight: "bold" as const },
+        { value: "Waktu", fontWeight: "bold" as const },
+        { value: "Pelanggan", fontWeight: "bold" as const },
+        { value: "Metode Bayar", fontWeight: "bold" as const },
+        { value: "Total Unit", fontWeight: "bold" as const },
+        { value: "Omzet (IDR)", fontWeight: "bold" as const },
+        { value: "Referensi", fontWeight: "bold" as const },
+      ],
+      ...penjualanPeriode.map((trx) => [
+        { value: trx.kodeReferensi },
+        { value: formatWaktuMutasi(trx.dibuatPada) },
+        { value: trx.pelanggan },
+        { value: formatLabelPembayaran(trx) },
+        { value: trx.totalUnit, type: Number },
+        { value: trx.totalPenjualan, type: Number, format: "#,##0" },
+        { value: trx.referensiPembayaran ?? "-" },
+      ]),
+    ],
+  };
+
   const namaBerkas = buatNamaBerkas(filterTanggal, "xlsx");
-  await writeXlsxFile([sheetRingkasan, sheetDaftarStok, sheetMutasi]).toFile(
-    namaBerkas
-  );
+  await writeXlsxFile([
+    sheetRingkasan,
+    sheetDaftarStok,
+    sheetMutasi,
+    sheetPenjualanPeriode,
+  ]).toFile(namaBerkas);
   return namaBerkas;
 };
 
@@ -382,7 +539,7 @@ export const eksporSemuaDataExcel = async (
 ): Promise<string> => {
   const { default: writeXlsxFile } = await import("write-excel-file/browser");
   const { namaGudang, stateInventori } = payload;
-  const { produk, mutasi } = stateInventori;
+  const { produk, mutasi, penjualan } = stateInventori;
 
   let totalUnit = 0;
   let skuAman = 0;
@@ -402,19 +559,16 @@ export const eksporSemuaDataExcel = async (
 
   let totalMasukUnit = 0;
   let totalKeluarUnit = 0;
-  let totalDistribusiTokoUnit = 0;
   for (const item of mutasi) {
     if (item.tipe === "masuk") {
       totalMasukUnit += item.jumlah;
     } else {
       totalKeluarUnit += item.jumlah;
-      if (item.alasan === "distribusi_toko") {
-        totalDistribusiTokoUnit += item.jumlah;
-      }
     }
   }
 
   const totalNilaiAset = hitungNilaiPersediaan(produk);
+  const ringkasanPenjualan = hitungRingkasanPenjualan(penjualan);
   const tanggalHariIni = toDateKey(new Date());
 
   const sheetRingkasan = {
@@ -464,12 +618,46 @@ export const eksporSemuaDataExcel = async (
       [
         { value: "Total Barang Keluar (Unit)" },
         { value: totalKeluarUnit, type: Number, format: "#,##0" },
-        { value: "Termasuk distribusi ke toko & penyesuaian" },
+        { value: "Termasuk penjualan & penyesuaian" },
       ],
       [
-        { value: "Distribusi ke Toko (Unit)" },
-        { value: totalDistribusiTokoUnit, type: Number, format: "#,##0" },
-        { value: "Penyerahan stok dari gudang ke toko internal" },
+        { value: "Total Nota Penjualan" },
+        { value: ringkasanPenjualan.jumlahTransaksi, type: Number },
+        {
+          value: `${formatAngka(ringkasanPenjualan.totalUnitTerjual)} unit terjual`,
+        },
+      ],
+      [
+        { value: "Total Omzet Penjualan (IDR)" },
+        { value: ringkasanPenjualan.totalOmzet, type: Number, format: "#,##0" },
+        { value: "Akumulasi seluruh transaksi penjualan" },
+      ],
+      [
+        { value: "Omzet Pembayaran Tunai (IDR)" },
+        { value: ringkasanPenjualan.omzetTunai, type: Number, format: "#,##0" },
+        {
+          value: `${formatAngka(ringkasanPenjualan.jumlahTunai)} transaksi tunai`,
+        },
+      ],
+      [
+        { value: "Omzet Pembayaran Non-Tunai (IDR)" },
+        {
+          value: ringkasanPenjualan.omzetNonTunai,
+          type: Number,
+          format: "#,##0",
+        },
+        {
+          value: `${formatAngka(ringkasanPenjualan.jumlahNonTunai)} transaksi non-tunai (QRIS/Transfer/E-Wallet/Debit)`,
+        },
+      ],
+      [
+        { value: "Total Estimasi Laba Kotor (IDR)" },
+        {
+          value: ringkasanPenjualan.totalLabaKotor,
+          type: Number,
+          format: "#,##0",
+        },
+        { value: "Omzet dikurangi total HPP" },
       ],
     ],
   };
@@ -485,6 +673,7 @@ export const eksporSemuaDataExcel = async (
       { width: 14 },
       { width: 12 },
       { width: 20 },
+      { width: 20 },
       { width: 22 },
     ],
     data: [
@@ -497,6 +686,7 @@ export const eksporSemuaDataExcel = async (
         selHeaderExcel("Batas Min."),
         selHeaderExcel("Status"),
         selHeaderExcel("HPP Rata-Rata (IDR)"),
+        selHeaderExcel("Harga Jual (IDR)"),
         selHeaderExcel("Total Nilai Aset (IDR)"),
       ],
       ...produk.map((item) => [
@@ -508,6 +698,7 @@ export const eksporSemuaDataExcel = async (
         { value: item.batasStokMinimum, type: Number },
         { value: LABEL_STATUS_STOK[tentukanStatusStok(item)] },
         { value: item.hargaModalRataRata, type: Number, format: "#,##0" },
+        { value: item.hargaJual, type: Number, format: "#,##0" },
         {
           value: item.stok * item.hargaModalRataRata,
           type: Number,
@@ -565,9 +756,70 @@ export const eksporSemuaDataExcel = async (
     ],
   };
 
+  const sheetPenjualan = {
+    sheet: "Riwayat Penjualan",
+    columns: [
+      { width: 18 },
+      { width: 20 },
+      { width: 26 },
+      { width: 24 },
+      { width: 20 },
+      { width: 40 },
+      { width: 12 },
+      { width: 20 },
+      { width: 20 },
+      { width: 20 },
+      { width: 28 },
+    ],
+    data: [
+      [
+        selHeaderExcel("Kode Nota"),
+        selHeaderExcel("Waktu"),
+        selHeaderExcel("Pelanggan"),
+        selHeaderExcel("Metode Pembayaran"),
+        selHeaderExcel("Referensi Bayar"),
+        selHeaderExcel("Rincian Produk"),
+        selHeaderExcel("Total Unit"),
+        selHeaderExcel("Omzet (IDR)"),
+        selHeaderExcel("Total HPP (IDR)"),
+        selHeaderExcel("Laba Kotor (IDR)"),
+        selHeaderExcel("Catatan"),
+      ],
+      ...penjualan.map((trx) => {
+        let totalHppNota = 0;
+        const daftarItem = trx.items
+          .map((item) => {
+            totalHppNota += item.hargaModalSatuan * item.jumlah;
+            return `${item.namaProduk} (${item.jumlah}x)`;
+          })
+          .join(", ");
+        return [
+          { value: trx.kodeReferensi },
+          { value: formatWaktuMutasi(trx.dibuatPada) },
+          { value: trx.pelanggan },
+          { value: formatLabelPembayaran(trx) },
+          { value: trx.referensiPembayaran ?? "-" },
+          { value: daftarItem },
+          { value: trx.totalUnit, type: Number },
+          { value: trx.totalPenjualan, type: Number, format: "#,##0" },
+          { value: totalHppNota, type: Number, format: "#,##0" },
+          {
+            value: trx.totalPenjualan - totalHppNota,
+            type: Number,
+            format: "#,##0",
+          },
+          { value: trx.catatan },
+        ];
+      }),
+    ],
+  };
+
   const namaBerkas = `InventoriKu-Data_${tanggalHariIni}.xlsx`;
-  await writeXlsxFile([sheetRingkasan, sheetDaftarStok, sheetMutasi]).toFile(
-    namaBerkas
-  );
+  await writeXlsxFile([
+    sheetRingkasan,
+    sheetDaftarStok,
+    sheetMutasi,
+    sheetPenjualan,
+  ]).toFile(namaBerkas);
   return namaBerkas;
 };

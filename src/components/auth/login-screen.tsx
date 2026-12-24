@@ -31,7 +31,14 @@ const DAFTAR_AKUN: AkunAkses[] = [
     password: "inventoriku123",
     peran: "admin",
     labelPeran: "Admin Gudang",
-    deskripsi: "Kontrol penuh persediaan: stok, mutasi, peringatan, laporan",
+    deskripsi: "Akses penuh: modal/HPP, mutasi, laporan, pengaturan",
+  },
+  {
+    username: "kasir",
+    password: "kasir123",
+    peran: "kasir",
+    labelPeran: "Kasir / Staf",
+    deskripsi: "Terbatas: lihat stok & catat penjualan (tanpa modal/HPP)",
   },
 ];
 
@@ -75,6 +82,16 @@ export const LoginScreen = ({
     setPesanError(null);
   }, []);
 
+  const handleIsiKasir = useCallback(() => {
+    const [, akun] = DAFTAR_AKUN;
+    if (!akun) {
+      return;
+    }
+    setUsername(akun.username);
+    setPassword(akun.password);
+    setPesanError(null);
+  }, []);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const userBersih = username.trim().toLowerCase();
@@ -89,7 +106,7 @@ export const LoginScreen = ({
 
     if (!cocok) {
       setPesanError(
-        "Username atau password belum sesuai. Gunakan akun Admin Gudang di bawah."
+        "Username atau password belum sesuai. Pilih akun Admin atau Kasir di bawah."
       );
       return;
     }
@@ -133,7 +150,7 @@ export const LoginScreen = ({
             <span className="font-editorial-accent text-[34px]">Ku</span>
           </h1>
           <p className="mt-1 text-xs font-medium text-[#6D625D]">
-            Sistem Manajemen Persediaan • {namaGudang}
+            Masuk sesuai peran akses • {namaGudang}
           </p>
         </div>
 
@@ -156,7 +173,7 @@ export const LoginScreen = ({
                 data-testid="input-login-username"
                 id="login-username"
                 onChange={handleUbahUsername}
-                placeholder="Masukkan username admin"
+                placeholder="admin atau kasir"
                 required
                 type="text"
                 value={username}
@@ -231,19 +248,19 @@ export const LoginScreen = ({
         <div className="mt-6 space-y-2 rounded-2xl border border-[#E5DDD3] bg-[#F8F5F0] p-3.5 text-xs">
           <p className="flex items-center gap-1.5 font-semibold text-[#1B1416]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#6E1F2F]" />
-            <span>Akses Admin Gudang</span>
+            <span>Pilih Hak Akses Cepat</span>
           </p>
 
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DDD3] bg-white px-3 py-2">
             <div className="min-w-0">
               <p className="font-semibold text-[#1B1416]">
-                Admin Gudang{" "}
+                Admin{" "}
                 <span className="font-mono text-[11px] font-normal text-[#6D625D]">
                   (admin / inventoriku123)
                 </span>
               </p>
               <p className="truncate text-[11px] text-[#6D625D]">
-                Kontrol penuh: stok, barang masuk-keluar, peringatan, laporan
+                Akses penuh: modal, mutasi, laporan, pengaturan
               </p>
             </div>
             <button
@@ -253,6 +270,28 @@ export const LoginScreen = ({
               type="button"
             >
               Isi Admin
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5DDD3] bg-white px-3 py-2">
+            <div className="min-w-0">
+              <p className="font-semibold text-[#1B1416]">
+                Kasir{" "}
+                <span className="font-mono text-[11px] font-normal text-[#6D625D]">
+                  (kasir / kasir123)
+                </span>
+              </p>
+              <p className="truncate text-[11px] text-[#6D625D]">
+                Lihat stok & catat penjualan saja (tanpa HPP)
+              </p>
+            </div>
+            <button
+              className="shrink-0 rounded-full border border-[#DFD4C8] bg-[#F8F5F0] px-2.5 py-1 text-[11px] font-semibold text-[#1B1416] transition-colors hover:border-[#1B1416] hover:bg-[#1B1416] hover:text-white"
+              data-testid="btn-login-isi-kasir"
+              onClick={handleIsiKasir}
+              type="button"
+            >
+              Isi Kasir
             </button>
           </div>
         </div>

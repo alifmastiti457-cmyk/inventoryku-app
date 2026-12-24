@@ -1,15 +1,16 @@
 # InventoriKu
 
-> Aplikasi web dashboard manajemen persediaan gudang berbasis React + TypeScript dengan penyimpanan lokal di browser, kontrol terpusat Admin Gudang, pemindai barcode/QR kamera, kirim cepat peringatan stok ke WhatsApp, serta ekspor laporan Excel (3-sheet) dan PDF.
+> Aplikasi web dashboard manajemen persediaan (stok gudang & penjualan) berbasis React + TypeScript dengan penyimpanan lokal di browser, hak akses Admin & Kasir, pemindai barcode/QR kamera, kirim cepat WhatsApp, serta ekspor laporan Excel (4-sheet) dan PDF.
 
 ## Fitur Utama
 
 - **Dashboard**: 4 KPI utama (Total Stok, Nilai Persediaan, Barang Masuk, Barang Keluar), grafik tren pergerakan stok harian, daftar peringatan stok menipis, dan log mutasi terbaru.
-- **Daftar Stok**: Katalog produk dengan foto, pencarian & filter kategori, status stok (Aman/Menipis/Habis), valuasi HPP rata-rata, serta aksi cepat penyesuaian stok.
-- **Pencatatan Transaksi**: Pencatatan barang masuk (pembelian dari pemasok, retur dari toko, penyesuaian naik) dan barang keluar (distribusi ke toko, rusak, hilang, retur ke pemasok, penyesuaian turun) yang otomatis memperbarui stok dan valuasi biaya rata-rata tertimbang.
-- **Peringatan Stok**: Daftar barang habis dan menipis dengan saran restok, restok massal, dan tombol kirim ringkasan ke WhatsApp.
-- **Laporan**: Filter periode, komposisi nilai persediaan per kategori, aktivitas pergerakan barang masuk & keluar, serta ekspor ke Excel (.xlsx) dan PDF.
-- **Pengaturan**: Profil admin gudang, konfigurasi nama gudang, nomor WhatsApp notifikasi, serta cadangkan/pulihkan data.
+- **Daftar Stok**: Katalog produk dengan foto, pencarian & filter kategori, status stok (Aman/Menipis/Habis), serta aksi cepat penyesuaian stok.
+- **Log Mutasi**: Pencatatan barang masuk/keluar real-time yang otomatis memperbarui stok dan valuasi biaya rata-rata tertimbang.
+- **Penjualan**: Pencatatan transaksi penjualan yang memotong stok otomatis, menampilkan nota & QR, serta tombol kirim struk ke WhatsApp.
+- **Peringatan Stok**: Daftar barang habis dan menipis dengan saran restok dan tombol kirim ringkasan ke WhatsApp.
+- **Laporan**: Filter periode, komposisi nilai persediaan per kategori, serta ekspor ke Excel (.xlsx) dan PDF.
+- **Pengaturan**: Profil pengguna, konfigurasi nama gudang, nomor WhatsApp notifikasi, serta cadangkan/pulihkan data.
 
 ## Tautan
 
