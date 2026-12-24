@@ -1,13 +1,13 @@
-import {
-  catatBarangKeluar,
-  catatBarangMasuk,
-  catatPenjualan,
-} from "./inventory-engine";
-import type { Produk, StateInventori } from "./types";
+import { catatBarangKeluar, catatBarangMasuk } from "./inventory-engine";
+import type {
+  AlasanBarangKeluar,
+  AlasanBarangMasuk,
+  Produk,
+  StateInventori,
+} from "./types";
 
 interface DefinisiProdukSeed {
   batasStokMinimum: number;
-  hargaJual: number;
   hargaModalAwal: number;
   id: string;
   kategori: string;
@@ -26,7 +26,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "karung",
     batasStokMinimum: 8,
     hargaModalAwal: 68_000,
-    hargaJual: 78_000,
     stokAwalMasuk: 24,
   },
   {
@@ -37,7 +36,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "pouch",
     batasStokMinimum: 10,
     hargaModalAwal: 42_000,
-    hargaJual: 48_000,
     stokAwalMasuk: 20,
   },
   {
@@ -48,7 +46,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 12,
     hargaModalAwal: 17_500,
-    hargaJual: 20_000,
     stokAwalMasuk: 18,
   },
   {
@@ -59,7 +56,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 10,
     hargaModalAwal: 11_000,
-    hargaJual: 13_000,
     stokAwalMasuk: 32,
   },
   {
@@ -70,7 +66,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 15,
     hargaModalAwal: 3200,
-    hargaJual: 4000,
     stokAwalMasuk: 45,
   },
   {
@@ -81,7 +76,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 10,
     hargaModalAwal: 13_500,
-    hargaJual: 16_000,
     stokAwalMasuk: 30,
   },
   {
@@ -92,7 +86,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 10,
     hargaModalAwal: 11_800,
-    hargaJual: 14_000,
     stokAwalMasuk: 28,
   },
   {
@@ -103,7 +96,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 30,
     hargaModalAwal: 2800,
-    hargaJual: 3300,
     stokAwalMasuk: 60,
   },
   {
@@ -114,7 +106,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 25,
     hargaModalAwal: 2700,
-    hargaJual: 3200,
     stokAwalMasuk: 72,
   },
   {
@@ -125,7 +116,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 20,
     hargaModalAwal: 2800,
-    hargaJual: 3300,
     stokAwalMasuk: 54,
   },
   {
@@ -136,7 +126,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 20,
     hargaModalAwal: 3000,
-    hargaJual: 3500,
     stokAwalMasuk: 48,
   },
   {
@@ -147,7 +136,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 25,
     hargaModalAwal: 2700,
-    hargaJual: 3200,
     stokAwalMasuk: 65,
   },
   {
@@ -158,7 +146,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "kotak",
     batasStokMinimum: 12,
     hargaModalAwal: 7200,
-    hargaJual: 8400,
     stokAwalMasuk: 24,
   },
   {
@@ -169,7 +156,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "kotak",
     batasStokMinimum: 12,
     hargaModalAwal: 6400,
-    hargaJual: 7500,
     stokAwalMasuk: 36,
   },
   {
@@ -180,7 +166,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 24,
     hargaModalAwal: 2800,
-    hargaJual: 3500,
     stokAwalMasuk: 72,
   },
   {
@@ -191,7 +176,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 24,
     hargaModalAwal: 3200,
-    hargaJual: 4000,
     stokAwalMasuk: 48,
   },
   {
@@ -202,7 +186,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 20,
     hargaModalAwal: 2400,
-    hargaJual: 3000,
     stokAwalMasuk: 56,
   },
   {
@@ -213,7 +196,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 20,
     hargaModalAwal: 2800,
-    hargaJual: 3500,
     stokAwalMasuk: 50,
   },
   {
@@ -224,7 +206,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 10,
     hargaModalAwal: 7500,
-    hargaJual: 9000,
     stokAwalMasuk: 28,
   },
   {
@@ -235,7 +216,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "kotak",
     batasStokMinimum: 12,
     hargaModalAwal: 10_200,
-    hargaJual: 12_000,
     stokAwalMasuk: 34,
   },
   {
@@ -246,7 +226,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "bungkus",
     batasStokMinimum: 10,
     hargaModalAwal: 21_500,
-    hargaJual: 25_000,
     stokAwalMasuk: 18,
   },
   {
@@ -257,7 +236,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "pouch",
     batasStokMinimum: 8,
     hargaModalAwal: 18_500,
-    hargaJual: 22_000,
     stokAwalMasuk: 22,
   },
   {
@@ -268,7 +246,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "pouch",
     batasStokMinimum: 8,
     hargaModalAwal: 13_500,
-    hargaJual: 16_000,
     stokAwalMasuk: 26,
   },
   {
@@ -279,7 +256,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "pouch",
     batasStokMinimum: 6,
     hargaModalAwal: 29_500,
-    hargaJual: 35_000,
     stokAwalMasuk: 16,
   },
   {
@@ -290,7 +266,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "tube",
     batasStokMinimum: 12,
     hargaModalAwal: 12_500,
-    hargaJual: 15_000,
     stokAwalMasuk: 30,
   },
   {
@@ -301,7 +276,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "tube",
     batasStokMinimum: 10,
     hargaModalAwal: 9200,
-    hargaJual: 11_000,
     stokAwalMasuk: 28,
   },
   {
@@ -312,7 +286,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "tube",
     batasStokMinimum: 10,
     hargaModalAwal: 11_800,
-    hargaJual: 14_000,
     stokAwalMasuk: 24,
   },
   {
@@ -323,7 +296,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 8,
     hargaModalAwal: 23_500,
-    hargaJual: 28_000,
     stokAwalMasuk: 20,
   },
   {
@@ -334,7 +306,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 10,
     hargaModalAwal: 12_500,
-    hargaJual: 15_000,
     stokAwalMasuk: 26,
   },
   {
@@ -345,7 +316,6 @@ const PRODUK_SEED: DefinisiProdukSeed[] = [
     satuan: "botol",
     batasStokMinimum: 8,
     hargaModalAwal: 23_500,
-    hargaJual: 28_000,
     stokAwalMasuk: 19,
   },
 ];
@@ -387,17 +357,14 @@ export const buatDataSeedInventori = (
     stok: 0,
     batasStokMinimum: def.batasStokMinimum,
     hargaModalRataRata: def.hargaModalAwal,
-    hargaJual: def.hargaJual,
     diperbaruiPada: waktuInisial,
   }));
 
   let state: StateInventori = {
     produk: produkKosong,
     mutasi: [],
-    penjualan: [],
     nomorUrutMasuk: 0,
     nomorUrutKeluar: 0,
-    nomorUrutPenjualan: 0,
   };
 
   for (const [idx, def] of PRODUK_SEED.entries()) {
@@ -406,142 +373,142 @@ export const buatDataSeedInventori = (
       jumlah: def.stokAwalMasuk,
       hargaBeliSatuan: def.hargaModalAwal,
       alasan: "pembelian_pemasok",
-      catatan: "Stok awal dari Grosir Sembako & Kebutuhan Harian",
+      catatan: "Penerimaan stok awal dari Supplier Utama",
       dibuatPada: buatIsoRelatif(referensi, 40 - (idx % 4), 8, 10 + (idx % 40)),
     }));
   }
 
-  const jadwalPenjualan: Array<{
+  const jadwalDistribusiToko: Array<{
     hariLalu: number;
     jam: number;
-    pelanggan: string;
+    tujuan: string;
     items: Array<{ produkId: string; jumlah: number }>;
     catatan: string;
   }> = [
     {
       hariLalu: 28,
       jam: 10,
-      pelanggan: "Warung Bu Siti",
+      tujuan: "Toko Cabang Utara",
       items: [
         { produkId: "prd-01", jumlah: 4 },
         { produkId: "prd-02", jumlah: 5 },
         { produkId: "prd-03", jumlah: 8 },
       ],
-      catatan: "Belanja stok warung mingguan",
+      catatan: "Distribusi stok sembako mingguan",
     },
     {
       hariLalu: 24,
       jam: 13,
-      pelanggan: "Katering Maju Jaya",
+      tujuan: "Toko Cabang Selatan",
       items: [
         { produkId: "prd-04", jumlah: 8 },
         { produkId: "prd-06", jumlah: 6 },
         { produkId: "prd-20", jumlah: 8 },
       ],
-      catatan: "Kebutuhan dapur katering",
+      catatan: "Pasokan rak bumbu & bahan masak",
     },
     {
       hariLalu: 20,
       jam: 11,
-      pelanggan: "Pelanggan Kasir — Pagi",
+      tujuan: "Toko Utama",
       items: [
         { produkId: "prd-08", jumlah: 20 },
         { produkId: "prd-09", jumlah: 15 },
         { produkId: "prd-16", jumlah: 18 },
       ],
-      catatan: "Rekap penjualan eceran harian",
+      catatan: "Pengisian ulang rak mi instan & minuman",
     },
     {
       hariLalu: 16,
       jam: 15,
-      pelanggan: "Toko Berkah Jaya",
+      tujuan: "Toko Cabang Timur",
       items: [
         { produkId: "prd-13", jumlah: 14 },
         { produkId: "prd-14", jumlah: 10 },
         { produkId: "prd-15", jumlah: 20 },
       ],
-      catatan: "Pesanan minuman dingin",
+      catatan: "Distribusi minuman dingin akhir pekan",
     },
     {
       hariLalu: 12,
       jam: 14,
-      pelanggan: "Pelanggan Kasir — Siang",
+      tujuan: "Toko Utama",
       items: [
         { produkId: "prd-21", jumlah: 6 },
         { produkId: "prd-22", jumlah: 5 },
         { produkId: "prd-25", jumlah: 7 },
       ],
-      catatan: "Pembelian kebutuhan rumah tangga",
+      catatan: "Pengiriman stok kebersihan & perawatan tubuh",
     },
     {
       hariLalu: 9,
       jam: 16,
-      pelanggan: "Warung Pak Hendra",
+      tujuan: "Toko Cabang Barat",
       items: [
         { produkId: "prd-03", jumlah: 10 },
         { produkId: "prd-08", jumlah: 25 },
         { produkId: "prd-12", jumlah: 18 },
       ],
-      catatan: "Pengambilan partai kecil",
+      catatan: "Pengiriman rutin berdasarkan permintaan toko",
     },
     {
       hariLalu: 6,
       jam: 11,
-      pelanggan: "Pelanggan Kasir — Pagi",
+      tujuan: "Toko Cabang Utara",
       items: [
         { produkId: "prd-13", jumlah: 10 },
         { produkId: "prd-16", jumlah: 16 },
         { produkId: "prd-28", jumlah: 4 },
         { produkId: "prd-30", jumlah: 4 },
       ],
-      catatan: "Rekap transaksi akhir pekan",
+      catatan: "Distribusi pasokan etalase akhir pekan",
     },
     {
       hariLalu: 4,
       jam: 15,
-      pelanggan: "Ibu Rahma (Eceran)",
+      tujuan: "Toko Cabang Selatan",
       items: [
         { produkId: "prd-01", jumlah: 3 },
         { produkId: "prd-02", jumlah: 9 },
         { produkId: "prd-21", jumlah: 6 },
       ],
-      catatan: "Belanja bulanan keluarga",
+      catatan: "Pengisian ulang stok sembako & deterjen",
     },
     {
       hariLalu: 2,
       jam: 13,
-      pelanggan: "Pelanggan Kasir — Siang",
+      tujuan: "Toko Utama",
       items: [
         { produkId: "prd-05", jumlah: 8 },
         { produkId: "prd-07", jumlah: 6 },
         { produkId: "prd-19", jumlah: 6 },
         { produkId: "prd-24", jumlah: 3 },
       ],
-      catatan: "Penjualan tunai konter",
+      catatan: "Distribusi harian ke rak toko utama",
     },
     {
       hariLalu: 1,
       jam: 16,
-      pelanggan: "Kantin Sekolah Harapan",
+      tujuan: "Toko Cabang Timur",
       items: [
         { produkId: "prd-10", jumlah: 12 },
         { produkId: "prd-11", jumlah: 12 },
         { produkId: "prd-17", jumlah: 16 },
         { produkId: "prd-18", jumlah: 14 },
       ],
-      catatan: "Pasokan minuman & mi kantin",
+      catatan: "Pasokan minuman & mi instan cabang timur",
     },
     {
       hariLalu: 0,
       jam: 10,
-      pelanggan: "Pelanggan Kasir — Hari Ini",
+      tujuan: "Toko Utama",
       items: [
         { produkId: "prd-08", jumlah: 5 },
         { produkId: "prd-23", jumlah: 4 },
         { produkId: "prd-26", jumlah: 4 },
         { produkId: "prd-29", jumlah: 3 },
       ],
-      catatan: "Transaksi pagi hari ini",
+      catatan: "Pengiriman pagi untuk pengisian etalase",
     },
   ];
 
@@ -551,7 +518,7 @@ export const buatDataSeedInventori = (
     produkId: string;
     jumlah: number;
     hargaBeliSatuan: number;
-    alasan: "pembelian_pemasok" | "retur_pelanggan" | "penyesuaian_naik";
+    alasan: AlasanBarangMasuk;
     catatan: string;
   }> = [
     {
@@ -570,7 +537,7 @@ export const buatDataSeedInventori = (
       jumlah: 15,
       hargaBeliSatuan: 2850,
       alasan: "pembelian_pemasok",
-      catatan: "Restok dus Indomie Goreng",
+      catatan: "Restok dus Indomie Goreng dari pemasok",
     },
     {
       hariLalu: 10,
@@ -588,7 +555,7 @@ export const buatDataSeedInventori = (
       jumlah: 10,
       hargaBeliSatuan: 12_600,
       alasan: "pembelian_pemasok",
-      catatan: "Restok perlengkapan mandi grosir",
+      catatan: "Restok perlengkapan mandi dari pemasok grosir",
     },
     {
       hariLalu: 3,
@@ -601,12 +568,12 @@ export const buatDataSeedInventori = (
     },
   ];
 
-  const jadwalKeluarNonPenjualan: Array<{
+  const jadwalKeluarLainnya: Array<{
     hariLalu: number;
     jam: number;
     produkId: string;
     jumlah: number;
-    alasan: "rusak" | "penyesuaian_turun";
+    alasan: Exclude<AlasanBarangKeluar, "distribusi_toko">;
     catatan: string;
   }> = [
     {
@@ -629,14 +596,14 @@ export const buatDataSeedInventori = (
     | {
         hariLalu: number;
         jam: number;
-        jenis: "penjualan";
-        data: (typeof jadwalPenjualan)[number];
+        jenis: "distribusi";
+        data: (typeof jadwalDistribusiToko)[number];
       }
     | {
         hariLalu: number;
         jam: number;
         jenis: "keluar";
-        data: (typeof jadwalKeluarNonPenjualan)[number];
+        data: (typeof jadwalKeluarLainnya)[number];
       };
 
   const semuaEvent: EventKronologis[] = [
@@ -646,13 +613,13 @@ export const buatDataSeedInventori = (
       jenis: "masuk" as const,
       data,
     })),
-    ...jadwalPenjualan.map((data) => ({
+    ...jadwalDistribusiToko.map((data) => ({
       hariLalu: data.hariLalu,
       jam: data.jam,
-      jenis: "penjualan" as const,
+      jenis: "distribusi" as const,
       data,
     })),
-    ...jadwalKeluarNonPenjualan.map((data) => ({
+    ...jadwalKeluarLainnya.map((data) => ({
       hariLalu: data.hariLalu,
       jam: data.jam,
       jenis: "keluar" as const,
@@ -676,13 +643,16 @@ export const buatDataSeedInventori = (
         catatan: event.data.catatan,
         dibuatPada: waktu,
       }));
-    } else if (event.jenis === "penjualan") {
-      ({ state } = catatPenjualan(state, {
-        pelanggan: event.data.pelanggan,
-        items: event.data.items,
-        catatan: event.data.catatan,
-        dibuatPada: waktu,
-      }));
+    } else if (event.jenis === "distribusi") {
+      for (const item of event.data.items) {
+        ({ state } = catatBarangKeluar(state, {
+          produkId: item.produkId,
+          jumlah: item.jumlah,
+          alasan: "distribusi_toko",
+          catatan: `${event.data.tujuan} — ${event.data.catatan}`,
+          dibuatPada: waktu,
+        }));
+      }
     } else {
       ({ state } = catatBarangKeluar(state, {
         produkId: event.data.produkId,

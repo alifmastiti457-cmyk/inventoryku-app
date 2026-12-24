@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Package,
   Settings,
-  ShoppingBag,
   X,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -57,14 +56,6 @@ export const DAFTAR_MENU_SIDEBAR: ItemMenuSidebar[] = [
     deskripsiSingkat:
       "Analisis nilai aset persediaan, rasio stok aman vs kritis, komposisi kategori, dan ekspor PDF/Excel.",
     icon: BarChart3,
-  },
-  {
-    id: "penjualan",
-    label: "Penjualan",
-    tersedia: true,
-    deskripsiSingkat:
-      "Pencatatan transaksi penjualan ringkas yang otomatis memotong stok.",
-    icon: ShoppingBag,
   },
   {
     id: "peringatan",

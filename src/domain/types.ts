@@ -2,11 +2,11 @@ export type TipeMutasi = "masuk" | "keluar";
 
 export type AlasanBarangMasuk =
   | "pembelian_pemasok"
-  | "retur_pelanggan"
+  | "retur_toko"
   | "penyesuaian_naik";
 
 export type AlasanBarangKeluar =
-  | "penjualan"
+  | "distribusi_toko"
   | "rusak"
   | "hilang"
   | "retur_pemasok"
@@ -18,7 +18,6 @@ export interface Produk {
   batasStokMinimum: number;
   diperbaruiPada: string;
   gambarUrl?: string;
-  hargaJual: number;
   hargaModalRataRata: number;
   id: string;
   kategori: string;
@@ -37,7 +36,6 @@ export interface MutasiStok {
   jumlah: number;
   kodeReferensi: string;
   namaProduk: string;
-  penjualanId?: string;
   produkId: string;
   sku: string;
   stokSebelum: number;
@@ -46,32 +44,10 @@ export interface MutasiStok {
   totalNilaiModal: number;
 }
 
-export interface ItemPenjualan {
-  hargaJualSatuan: number;
-  hargaModalSatuan: number;
-  jumlah: number;
-  namaProduk: string;
-  produkId: string;
-  sku: string;
-}
-
-export interface Penjualan {
-  catatan: string;
-  dibuatPada: string;
-  id: string;
-  items: ItemPenjualan[];
-  kodeReferensi: string;
-  pelanggan: string;
-  totalPenjualan: number;
-  totalUnit: number;
-}
-
 export interface StateInventori {
   mutasi: MutasiStok[];
   nomorUrutKeluar: number;
   nomorUrutMasuk: number;
-  nomorUrutPenjualan: number;
-  penjualan: Penjualan[];
   produk: Produk[];
 }
 
@@ -112,7 +88,7 @@ export interface RingkasanKpi {
   nilaiPersediaan: number;
   totalSkuAktif: number;
   totalStokUnit: number;
-  unitKeluarPenjualanPeriode: number;
+  unitDistribusiTokoPeriode: number;
 }
 
 export type MenuSidebarId =
@@ -120,11 +96,10 @@ export type MenuSidebarId =
   | "produk"
   | "mutasi"
   | "laporan"
-  | "penjualan"
   | "peringatan"
   | "pengaturan";
 
-export type PeranPengguna = "admin" | "kasir";
+export type PeranPengguna = "admin";
 
 export interface SesiPengguna {
   labelPeran: string;
@@ -138,11 +113,9 @@ export const MENU_IZIN_PERAN: Record<PeranPengguna, MenuSidebarId[]> = {
     "produk",
     "mutasi",
     "laporan",
-    "penjualan",
     "peringatan",
     "pengaturan",
   ],
-  kasir: ["dashboard", "produk", "penjualan"],
 };
 
 export interface PengaturanAplikasi {
@@ -164,14 +137,6 @@ export const PENGATURAN_DEFAULT: PengaturanAplikasi = {
   batasStokMinimumDefault: 10,
   periodeDefault: "30d",
 };
-
-export interface RingkasanPenjualan {
-  jumlahTransaksi: number;
-  totalHpp: number;
-  totalLabaKotor: number;
-  totalOmzet: number;
-  totalUnitTerjual: number;
-}
 
 export interface KomposisiKategoriLaporan {
   jumlahSku: number;
@@ -207,10 +172,10 @@ export interface RingkasanLaporanPersediaan {
 }
 
 export const LABEL_ALASAN_MUTASI: Record<AlasanMutasi, string> = {
-  pembelian_pemasok: "Pembelian Pemasok",
-  retur_pelanggan: "Retur Pelanggan",
+  pembelian_pemasok: "Pembelian dari Pemasok",
+  retur_toko: "Retur dari Toko",
   penyesuaian_naik: "Penyesuaian Naik",
-  penjualan: "Penjualan",
+  distribusi_toko: "Distribusi ke Toko",
   rusak: "Barang Rusak",
   hilang: "Barang Hilang",
   retur_pemasok: "Retur ke Pemasok",

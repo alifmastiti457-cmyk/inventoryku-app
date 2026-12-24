@@ -32,14 +32,14 @@ import { cn } from "../../utils/cn";
 type FilterRiwayatTipe = TipeMutasi | "semua";
 
 const ALASAN_MASUK_OPTIONS: Array<{ id: AlasanBarangMasuk; label: string }> = [
-  { id: "pembelian_pemasok", label: "Pembelian Pemasok" },
-  { id: "retur_pelanggan", label: "Retur Pelanggan" },
+  { id: "pembelian_pemasok", label: "Pembelian dari Pemasok" },
+  { id: "retur_toko", label: "Retur dari Toko" },
   { id: "penyesuaian_naik", label: "Penyesuaian Naik (Koreksi)" },
 ];
 
 const ALASAN_KELUAR_OPTIONS: Array<{ id: AlasanBarangKeluar; label: string }> =
   [
-    { id: "penjualan", label: "Penjualan (Otomatis Buat Transaksi Penjualan)" },
+    { id: "distribusi_toko", label: "Distribusi ke Toko" },
     { id: "rusak", label: "Barang Rusak" },
     { id: "hilang", label: "Barang Hilang" },
     { id: "retur_pemasok", label: "Retur ke Pemasok" },
@@ -129,11 +129,10 @@ interface PratinjauTransaksi {
 const hitungPratinjauTransaksi = (params: {
   produk: Produk | undefined;
   mode: TipeMutasi;
-  alasanKeluar: AlasanBarangKeluar;
   jumlahAngka: number;
   hargaBeliAngka: number;
 }): PratinjauTransaksi => {
-  const { produk, mode, alasanKeluar, jumlahAngka, hargaBeliAngka } = params;
+  const { produk, mode, jumlahAngka, hargaBeliAngka } = params;
   const jumlahValid = Number.isInteger(jumlahAngka) && jumlahAngka > 0;
   const statusSaatIni = produk ? tentukanStatusStok(produk) : "aman";
 
@@ -173,12 +172,8 @@ const hitungPratinjauTransaksi = (params: {
         )
       : null;
 
-  let hargaNilai = produk.hargaModalRataRata;
-  if (mode === "masuk") {
-    hargaNilai = hargaBeliValid;
-  } else if (alasanKeluar === "penjualan") {
-    hargaNilai = produk.hargaJual;
-  }
+  const hargaNilai =
+    mode === "masuk" ? hargaBeliValid : produk.hargaModalRataRata;
 
   const statusSesudah = stokTidakCukup
     ? null
@@ -529,7 +524,7 @@ interface TransactionRecordingPageProps {
   onCatatKeluar: (payload: {
     produkId: string;
     jumlah: number;
-    alasan: Exclude<AlasanBarangKeluar, "penjualan">;
+    alasan: AlasanBarangKeluar;
     catatan: string;
     dibuatPada: string;
   }) => void;
@@ -538,13 +533,6 @@ interface TransactionRecordingPageProps {
     jumlah: number;
     hargaBeliSatuan: number;
     alasan: AlasanBarangMasuk;
-    catatan: string;
-    dibuatPada: string;
-  }) => void;
-  onCatatPenjualan: (payload: {
-    pelanggan: string;
-    produkId: string;
-    jumlah: number;
     catatan: string;
     dibuatPada: string;
   }) => void;
@@ -557,7 +545,6 @@ export const TransactionRecordingPage = ({
   kataKunci,
   onCatatMasuk,
   onCatatKeluar,
-  onCatatPenjualan,
 }: TransactionRecordingPageProps) => {
   const [produkPertama] = produkList;
 
@@ -571,8 +558,7 @@ export const TransactionRecordingPage = ({
   const [alasanMasuk, setAlasanMasuk] =
     useState<AlasanBarangMasuk>("pembelian_pemasok");
   const [alasanKeluar, setAlasanKeluar] =
-    useState<AlasanBarangKeluar>("penjualan");
-  const [pelanggan, setPelanggan] = useState("");
+    useState<AlasanBarangKeluar>("distribusi_toko");
   const [keterangan, setKeterangan] = useState("");
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [filterRiwayat, setFilterRiwayat] =
@@ -643,13 +629,6 @@ export const TransactionRecordingPage = ({
     []
   );
 
-  const handleUbahPelanggan = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      setPelanggan(event.target.value);
-    },
-    []
-  );
-
   const handleUbahKeterangan = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setKeterangan(event.target.value);
@@ -665,11 +644,10 @@ export const TransactionRecordingPage = ({
       hitungPratinjauTransaksi({
         produk: produkTerpilih,
         mode,
-        alasanKeluar,
         jumlahAngka,
         hargaBeliAngka,
       }),
-    [produkTerpilih, mode, alasanKeluar, jumlahAngka, hargaBeliAngka]
+    [produkTerpilih, mode, jumlahAngka, hargaBeliAngka]
   );
 
   const riwayatTerbaru = useMemo(
@@ -698,14 +676,6 @@ export const TransactionRecordingPage = ({
           catatan: keterangan,
           dibuatPada: waktuIso,
         });
-      } else if (alasanKeluar === "penjualan") {
-        onCatatPenjualan({
-          pelanggan: pelanggan.trim() || "Pelanggan Umum",
-          produkId: produkTerpilih.id,
-          jumlah: jumlahAngka,
-          catatan: keterangan,
-          dibuatPada: waktuIso,
-        });
       } else {
         onCatatKeluar({
           produkId: produkTerpilih.id,
@@ -718,7 +688,6 @@ export const TransactionRecordingPage = ({
 
       setJumlahStr(mode === "masuk" ? "5" : "1");
       setKeterangan("");
-      setPelanggan("");
     } catch (error) {
       const pesan =
         error instanceof Error ? error.message : "Gagal menyimpan transaksi.";
@@ -898,47 +867,26 @@ export const TransactionRecordingPage = ({
                   </div>
                 </>
               ) : (
-                <>
-                  <div>
-                    <label
-                      className="mb-1.5 block text-xs font-semibold text-slate-700"
-                      htmlFor="transaksi-alasan-keluar"
-                    >
-                      Alasan Barang Keluar
-                    </label>
-                    <select
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-                      id="transaksi-alasan-keluar"
-                      onChange={handleUbahAlasanKeluar}
-                      value={alasanKeluar}
-                    >
-                      {ALASAN_KELUAR_OPTIONS.map((opsi) => (
-                        <option key={opsi.id} value={opsi.id}>
-                          {opsi.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {alasanKeluar === "penjualan" ? (
-                    <div>
-                      <label
-                        className="mb-1.5 block text-xs font-semibold text-slate-700"
-                        htmlFor="transaksi-pelanggan"
-                      >
-                        Pelanggan / Kanal (Opsional)
-                      </label>
-                      <input
-                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
-                        id="transaksi-pelanggan"
-                        onChange={handleUbahPelanggan}
-                        placeholder="Default: Pelanggan Umum"
-                        type="text"
-                        value={pelanggan}
-                      />
-                    </div>
-                  ) : null}
-                </>
+                <div className="sm:col-span-2">
+                  <label
+                    className="mb-1.5 block text-xs font-semibold text-slate-700"
+                    htmlFor="transaksi-alasan-keluar"
+                  >
+                    Alasan Barang Keluar
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
+                    id="transaksi-alasan-keluar"
+                    onChange={handleUbahAlasanKeluar}
+                    value={alasanKeluar}
+                  >
+                    {ALASAN_KELUAR_OPTIONS.map((opsi) => (
+                      <option key={opsi.id} value={opsi.id}>
+                        {opsi.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               )}
 
               <div className="sm:col-span-2">
@@ -954,8 +902,8 @@ export const TransactionRecordingPage = ({
                   onChange={handleUbahKeterangan}
                   placeholder={
                     mode === "masuk"
-                      ? "Contoh: Pengadaan PO-2026-145 dari distributor resmi"
-                      : "Contoh: Pengiriman pesanan korporasi atau catatan penyesuaian"
+                      ? "Contoh: Pengadaan PO-2026-145 dari supplier utama"
+                      : "Contoh: Distribusi rutin ke Toko Cabang Utara atau catatan penyesuaian"
                   }
                   type="text"
                   value={keterangan}

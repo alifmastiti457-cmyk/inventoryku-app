@@ -1,7 +1,7 @@
 import { buatStateKosong } from "../domain/inventory-engine";
 import { buatDataSeedInventori } from "../domain/seed-data";
 import type { PengaturanAplikasi, StateInventori } from "../domain/types";
-import { PENGATURAN_DEFAULT } from "../domain/types";
+import { LABEL_ALASAN_MUTASI, PENGATURAN_DEFAULT } from "../domain/types";
 
 export interface BackupInventori {
   dieksporPada: string;
@@ -20,10 +20,12 @@ export interface InventoryRepository {
   saveSettings: (settings: PengaturanAplikasi) => void;
 }
 
-const STORAGE_KEY = "inventoriku:state:v2";
-const LEGACY_STORAGE_KEY = "inventoriku:state:v1";
+const STORAGE_KEY = "inventoriku:state:v3";
+const LEGACY_STORAGE_KEYS = ["inventoriku:state:v1", "inventoriku:state:v2"];
 const SETTINGS_KEY = "inventoriku:settings:v1";
 const REGEX_PRODUK_SEED = /^prd-(?:0[1-9]|[12]\d|30)$/u;
+
+const ALASAN_VALID_SET = new Set<string>(Object.keys(LABEL_ALASAN_MUTASI));
 
 const lengkapiGambarProdukSeed = (state: StateInventori): StateInventori => {
   let adaPerubahan = false;
@@ -40,7 +42,81 @@ const lengkapiGambarProdukSeed = (state: StateInventori): StateInventori => {
   return adaPerubahan ? { ...state, produk: produkDiperbarui } : state;
 };
 
-const isValidState = (value: unknown): value is StateInventori => {
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const isNonNegativeInt = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+const isNonNegativeFinite = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+const isSafeImageUrl = (value: unknown): boolean => {
+  if (value === undefined || value === "") {
+    return true;
+  }
+  if (typeof value !== "string") {
+    return false;
+  }
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+const isValidProduk = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const p = value as Record<string, unknown>;
+  return (
+    isNonEmptyString(p.id) &&
+    isNonEmptyString(p.sku) &&
+    isNonEmptyString(p.nama) &&
+    isNonEmptyString(p.kategori) &&
+    isNonEmptyString(p.satuan) &&
+    isNonEmptyString(p.diperbaruiPada) &&
+    isNonNegativeInt(p.stok) &&
+    isNonNegativeInt(p.batasStokMinimum) &&
+    isNonNegativeFinite(p.hargaModalRataRata) &&
+    isSafeImageUrl(p.gambarUrl)
+  );
+};
+
+const isValidMutasi = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const m = value as Record<string, unknown>;
+  return (
+    isNonEmptyString(m.id) &&
+    isNonEmptyString(m.kodeReferensi) &&
+    isNonEmptyString(m.produkId) &&
+    isNonEmptyString(m.sku) &&
+    isNonEmptyString(m.namaProduk) &&
+    isNonEmptyString(m.dibuatPada) &&
+    (m.tipe === "masuk" || m.tipe === "keluar") &&
+    typeof m.alasan === "string" &&
+    ALASAN_VALID_SET.has(m.alasan) &&
+    typeof m.catatan === "string" &&
+    isNonNegativeInt(m.jumlah) &&
+    (m.jumlah as number) > 0 &&
+    isNonNegativeInt(m.stokSebelum) &&
+    isNonNegativeInt(m.stokSesudah) &&
+    isNonNegativeFinite(m.hargaModalSatuan) &&
+    isNonNegativeFinite(m.totalNilaiModal)
+  );
+};
+
+export const isValidState = (value: unknown): value is StateInventori => {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -48,14 +124,16 @@ const isValidState = (value: unknown): value is StateInventori => {
   return (
     Array.isArray(candidate.produk) &&
     Array.isArray(candidate.mutasi) &&
-    Array.isArray(candidate.penjualan) &&
-    typeof candidate.nomorUrutMasuk === "number" &&
-    typeof candidate.nomorUrutKeluar === "number" &&
-    typeof candidate.nomorUrutPenjualan === "number"
+    isNonNegativeInt(candidate.nomorUrutMasuk) &&
+    isNonNegativeInt(candidate.nomorUrutKeluar) &&
+    candidate.produk.every(isValidProduk) &&
+    candidate.mutasi.every(isValidMutasi)
   );
 };
 
-const isValidSettings = (value: unknown): value is PengaturanAplikasi => {
+export const isValidSettings = (
+  value: unknown
+): value is PengaturanAplikasi => {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -65,7 +143,7 @@ const isValidSettings = (value: unknown): value is PengaturanAplikasi => {
     typeof candidate.namaAdmin === "string" &&
     typeof candidate.jabatanAdmin === "string" &&
     typeof candidate.emailAdmin === "string" &&
-    typeof candidate.batasStokMinimumDefault === "number" &&
+    isNonNegativeInt(candidate.batasStokMinimumDefault) &&
     (candidate.periodeDefault === "7d" ||
       candidate.periodeDefault === "30d" ||
       candidate.periodeDefault === "90d")
@@ -83,6 +161,9 @@ export const buatPayloadBackup = (
 });
 
 export const validasiDanParseBackup = (jsonText: string): BackupInventori => {
+  if (jsonText.length > MAX_BACKUP_BYTES) {
+    throw new Error("Ukuran berkas cadangan melebihi batas maksimum 5 MB.");
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
@@ -97,7 +178,7 @@ export const validasiDanParseBackup = (jsonText: string): BackupInventori => {
   const candidate = parsed as Partial<BackupInventori>;
   if (!isValidState(candidate.state)) {
     throw new Error(
-      "Data inventaris di dalam berkas cadangan tidak valid atau korup."
+      "Data inventaris di dalam berkas cadangan tidak valid (cek stok negatif, angka tidak valid, atau URL gambar tidak aman)."
     );
   }
 
@@ -125,7 +206,9 @@ export const createLocalStorageInventoryRepository =
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            window.localStorage.removeItem(legacyKey);
+          }
           const seed = buatDataSeedInventori();
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
           return seed;

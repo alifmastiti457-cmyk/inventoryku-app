@@ -1,6 +1,6 @@
 # InventoriKu
 
-Aplikasi web manajemen persediaan gudang tunggal untuk pencatatan barang masuk dan keluar, pembaruan stok otomatis saat terjadi penjualan, perhitungan nilai persediaan (_Moving Average_), serta peringatan stok menipis.
+Aplikasi web manajemen persediaan gudang tunggal untuk pencatatan barang masuk dari pemasok dan barang keluar untuk distribusi ke toko, perhitungan nilai persediaan (_Moving Average_), serta peringatan stok menipis.
 
 ## Stack & Standar
 

@@ -159,13 +159,11 @@ const StockRow = ({
 
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
         <p className="text-sm font-semibold text-[#1B1416] tabular-nums">
-          {formatRupiah(produk.hargaJual)}
+          {formatRupiah(produk.hargaModalRataRata)}
         </p>
-        {bisaEditStok ? (
-          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-            HPP {formatRupiah(produk.hargaModalRataRata)}
-          </p>
-        ) : null}
+        <p className="mt-0.5 text-[11px] text-slate-500">
+          Rata-rata / {produk.satuan}
+        </p>
       </td>
 
       <td className="px-4 py-3.5 text-right align-middle whitespace-nowrap">
@@ -302,16 +300,14 @@ const StockMobileCard = ({
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
           <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-            Harga Satuan
+            Harga Modal (HPP)
           </p>
           <p className="mt-0.5 text-sm font-bold text-[#1B1416] tabular-nums">
-            {formatRupiah(produk.hargaJual)}
+            {formatRupiah(produk.hargaModalRataRata)}
           </p>
-          {bisaEditStok ? (
-            <p className="text-[11px] text-slate-500 tabular-nums">
-              HPP {formatRupiah(produk.hargaModalRataRata)}
-            </p>
-          ) : null}
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            Nilai {formatRupiah(produk.stok * produk.hargaModalRataRata)}
+          </p>
         </div>
 
         <div className="rounded-xl border border-[#EDE6DD] bg-[#F8F5F0]/80 px-3 py-2">
@@ -476,18 +472,11 @@ export const StockListPage = ({
           </h1>
           <p className="mt-1 text-sm text-slate-500 tabular-nums">
             {formatAngka(produkList.length)} SKU aktif •{" "}
-            {formatAngka(ringkasanStatus.totalUnit)} total unit
-            {bisaEditStok ? (
-              <>
-                {" "}
-                • Nilai persediaan{" "}
-                <strong className="text-[#1B1416]">
-                  {formatRupiah(ringkasanStatus.nilaiTotal)}
-                </strong>
-              </>
-            ) : (
-              " • Mode lihat stok (Kasir)"
-            )}
+            {formatAngka(ringkasanStatus.totalUnit)} total unit • Nilai
+            persediaan{" "}
+            <strong className="text-[#1B1416]">
+              {formatRupiah(ringkasanStatus.nilaiTotal)}
+            </strong>
           </p>
         </div>
 
@@ -657,7 +646,7 @@ export const StockListPage = ({
                 <th className="px-5 py-3">SKU</th>
                 <th className="px-4 py-3">Nama Produk</th>
                 <th className="px-4 py-3">Kategori</th>
-                <th className="px-4 py-3 text-right">Harga Satuan</th>
+                <th className="px-4 py-3 text-right">Harga Modal (HPP)</th>
                 <th className="px-4 py-3 text-right">Jumlah Stok</th>
                 <th className="px-4 py-3">Status</th>
                 {bisaEditStok ? (

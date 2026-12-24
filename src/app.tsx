@@ -1,12 +1,13 @@
-import {
-  ArrowLeftRight,
-  CheckCircle2,
-  FileSpreadsheet,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, FileSpreadsheet, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { startTransition, useCallback, useMemo, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { LowStockPage } from "./components/alerts/low-stock-page";
 import { LoginScreen } from "./components/auth/login-screen";
 import { KpiCards } from "./components/dashboard/kpi-cards";
@@ -14,13 +15,11 @@ import { LowStockAlerts } from "./components/dashboard/low-stock-alerts";
 import { MutationLogTable } from "./components/dashboard/mutation-log-table";
 import type { PresetModalMutasi } from "./components/dashboard/mutation-modal";
 import { MutationModal } from "./components/dashboard/mutation-modal";
-import { SaleModal } from "./components/dashboard/sale-modal";
 import { StockTrendChart } from "./components/dashboard/stock-trend-chart";
 import { Header } from "./components/layout/header";
 import { LoadingScreen } from "./components/layout/loading-screen";
 import { Sidebar } from "./components/layout/sidebar";
 import { ReportsPage } from "./components/reports/reports-page";
-import { SalesPage } from "./components/sales/sales-page";
 import { SettingsPage } from "./components/settings/settings-page";
 import { BarcodeScannerModal } from "./components/shared/barcode-scanner-modal";
 import { AddProductModal } from "./components/stock/add-product-modal";
@@ -35,7 +34,6 @@ import {
   buatRentangTanggalDariPreset,
   catatBarangKeluar,
   catatBarangMasuk,
-  catatPenjualan,
   filterMutasiStok,
   hapusProduk,
   hitungLaporanPersediaan,
@@ -60,11 +58,12 @@ import type {
   TipeMutasi,
 } from "./domain/types";
 import { MENU_IZIN_PERAN } from "./domain/types";
+import { fetchCloudSnapshot, pushCloudSnapshot } from "./repository/cloud-sync";
 import { createLocalStorageInventoryRepository } from "./repository/inventory-repository";
 import { eksporSemuaDataExcel } from "./utils/export-report";
 
 const repository = createLocalStorageInventoryRepository();
-const AUTH_SESSION_KEY = "inventoriku:auth:v2";
+const AUTH_SESSION_KEY = "inventoriku:auth:v3";
 
 const bacaSesiLogin = (): SesiPengguna | null => {
   if (typeof window === "undefined") {
@@ -78,7 +77,7 @@ const bacaSesiLogin = (): SesiPengguna | null => {
     const parsed = JSON.parse(raw) as Partial<SesiPengguna>;
     if (
       typeof parsed.username === "string" &&
-      (parsed.peran === "admin" || parsed.peran === "kasir") &&
+      parsed.peran === "admin" &&
       typeof parsed.labelPeran === "string"
     ) {
       return parsed as SesiPengguna;
@@ -89,15 +88,8 @@ const bacaSesiLogin = (): SesiPengguna | null => {
   return null;
 };
 
-const ambilNamaSapaan = (
-  peran: SesiPengguna["peran"],
-  namaAdmin: string
-): string => {
-  if (peran === "kasir") {
-    return "Kasir";
-  }
-  return namaAdmin.trim().split(" ")[0] ?? namaAdmin;
-};
+const ambilNamaSapaan = (namaAdmin: string): string =>
+  namaAdmin.trim().split(" ")[0] ?? namaAdmin;
 
 export const App = () => {
   const [state, setState] = useState<StateInventori>(() => repository.load());
@@ -124,7 +116,6 @@ export const App = () => {
   const [presetMutasi, setPresetMutasi] = useState<PresetModalMutasi | null>(
     null
   );
-  const [modalPenjualanBuka, setModalPenjualanBuka] = useState(false);
   const [modalTambahProdukBuka, setModalTambahProdukBuka] = useState(false);
   const [produkAkanDihapus, setProdukAkanDihapus] = useState<Produk | null>(
     null
@@ -136,14 +127,97 @@ export const App = () => {
     bacaSesiLogin
   );
   const [modalScannerBuka, setModalScannerBuka] = useState(false);
+  const lastCloudSyncRef = useRef<string | null>(null);
+
+  const sinkronKeCloud = useCallback(
+    async (payload: {
+      settings?: PengaturanAplikasi;
+      state?: StateInventori;
+    }) => {
+      const updatedAt = await pushCloudSnapshot(payload);
+      if (updatedAt) {
+        lastCloudSyncRef.current = updatedAt;
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    let aktif = true;
+
+    const terapkanCloud = (
+      snapshot: Awaited<ReturnType<typeof fetchCloudSnapshot>>,
+      inisial: boolean
+    ) => {
+      if (!(aktif && snapshot)) {
+        return;
+      }
+      if (!snapshot.state) {
+        if (inisial) {
+          void sinkronKeCloud({
+            state: repository.load(),
+            settings: repository.loadSettings(),
+          });
+        }
+        return;
+      }
+      const adaPembaruan =
+        inisial ||
+        (snapshot.updatedAt !== null &&
+          snapshot.updatedAt !== lastCloudSyncRef.current);
+      if (!adaPembaruan) {
+        return;
+      }
+      lastCloudSyncRef.current = snapshot.updatedAt;
+      setState(snapshot.state);
+      repository.save(snapshot.state);
+      if (snapshot.settings) {
+        setPengaturan(snapshot.settings);
+        repository.saveSettings(snapshot.settings);
+      }
+    };
+
+    const tarikDariCloud = async (inisial: boolean) => {
+      const snapshot = await fetchCloudSnapshot();
+      terapkanCloud(snapshot, inisial);
+    };
+
+    void tarikDariCloud(true);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void tarikDariCloud(false);
+      }
+    }, 6000);
+
+    const handleFocus = () => {
+      void tarikDariCloud(false);
+    };
+
+    const handleStorage = () => {
+      setState(repository.load());
+      setPengaturan(repository.loadSettings());
+    };
+
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      aktif = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [sinkronKeCloud]);
 
   const simpanState = useCallback(
     (stateBaru: StateInventori, pesanSukses: string) => {
       setState(stateBaru);
       repository.save(stateBaru);
+      void sinkronKeCloud({ state: stateBaru });
       setNotifikasi(pesanSukses);
     },
-    []
+    [sinkronKeCloud]
   );
 
   const ringkasanKpi = useMemo(
@@ -248,12 +322,6 @@ export const App = () => {
 
   const handleHasilScanBarcode = useCallback((kode: string) => {
     setKataKunci(kode);
-    const kodeAtas = kode.toUpperCase();
-    if (kodeAtas.startsWith("PJL-")) {
-      setMenuAktif("penjualan");
-      setNotifikasi(`Hasil scan nota "${kode}" ditampilkan di Penjualan.`);
-      return;
-    }
     setMenuAktif("produk");
     setNotifikasi(`Hasil scan "${kode}" ditampilkan di Daftar Stok.`);
   }, []);
@@ -283,14 +351,6 @@ export const App = () => {
 
   const handleTutupModalMutasi = useCallback(() => {
     setModalMutasiBuka(false);
-  }, []);
-
-  const handleBukaModalPenjualan = useCallback(() => {
-    setModalPenjualanBuka(true);
-  }, []);
-
-  const handleTutupModalPenjualan = useCallback(() => {
-    setModalPenjualanBuka(false);
   }, []);
 
   const handleBukaModalTambahProduk = useCallback(() => {
@@ -406,7 +466,7 @@ export const App = () => {
     (payload: {
       produkId: string;
       jumlah: number;
-      alasan: Exclude<AlasanBarangKeluar, "penjualan">;
+      alasan: AlasanBarangKeluar;
       catatan: string;
       dibuatPada?: string;
     }) => {
@@ -419,45 +479,17 @@ export const App = () => {
     [state, simpanState]
   );
 
-  const handleSimpanPenjualan = useCallback(
-    (payload: {
-      pelanggan: string;
-      produkId: string;
-      jumlah: number;
-      hargaJualSatuan?: number;
-      catatan: string;
-      dibuatPada?: string;
-    }) => {
-      const hasil = catatPenjualan(state, {
-        pelanggan: payload.pelanggan,
-        items: [
-          {
-            produkId: payload.produkId,
-            jumlah: payload.jumlah,
-            hargaJualSatuan: payload.hargaJualSatuan,
-          },
-        ],
-        catatan: payload.catatan,
-        dibuatPada: payload.dibuatPada,
-      });
-      simpanState(
-        hasil.state,
-        `Penjualan ${hasil.penjualan.kodeReferensi} berhasil dicatat dan stok otomatis terpotong.`
-      );
-    },
-    [state, simpanState]
-  );
-
   const handleSimpanPengaturan = useCallback(
     (pengaturanBaru: PengaturanAplikasi) => {
       setPengaturan(pengaturanBaru);
       repository.saveSettings(pengaturanBaru);
+      void sinkronKeCloud({ settings: pengaturanBaru });
       setFilterTanggal(
         buatRentangTanggalDariPreset(pengaturanBaru.periodeDefault)
       );
       setNotifikasi("Pengaturan InventoriKu berhasil disimpan.");
     },
-    []
+    [sinkronKeCloud]
   );
 
   const handleRestoreBackup = useCallback(
@@ -466,6 +498,7 @@ export const App = () => {
       repository.save(stateBaru);
       setPengaturan(pengaturanBaru);
       repository.saveSettings(pengaturanBaru);
+      void sinkronKeCloud({ state: stateBaru, settings: pengaturanBaru });
       setFilterTanggal(
         buatRentangTanggalDariPreset(pengaturanBaru.periodeDefault)
       );
@@ -473,18 +506,19 @@ export const App = () => {
         `Data berhasil dipulihkan (${stateBaru.produk.length} SKU dan ${stateBaru.mutasi.length} mutasi).`
       );
     },
-    []
+    [sinkronKeCloud]
   );
 
   const handleKosongkanSemuaData = useCallback(() => {
     const kosong = repository.clearAll();
     setState(kosong);
+    void sinkronKeCloud({ state: kosong });
     setKataKunci("");
     setFilterTipeMutasi("semua");
     setNotifikasi(
-      "Semua stok, produk, mutasi, dan penjualan telah direset ke 0. Siap diisi data barang baru."
+      "Semua stok, produk, dan riwayat mutasi telah direset ke 0. Siap diisi data barang baru."
     );
-  }, []);
+  }, [sinkronKeCloud]);
 
   const handleNolkanSemuaStok = useCallback(() => {
     const dinolkan = nolkanSemuaStok(state);
@@ -518,23 +552,23 @@ export const App = () => {
     const pengaturanAwal = repository.resetSettings();
     setState(segar);
     setPengaturan(pengaturanAwal);
+    void sinkronKeCloud({ state: segar, settings: pengaturanAwal });
     setKataKunci("");
     setFilterTipeMutasi("semua");
     setFilterTanggal(
       buatRentangTanggalDariPreset(pengaturanAwal.periodeDefault)
     );
     setNotifikasi("Katalog 30 SKU awal InventoriKu telah dimuat ulang.");
-  }, []);
+  }, [sinkronKeCloud]);
 
   const peranAktif = sesiPengguna?.peran ?? "admin";
-  const adalahAdmin = peranAktif === "admin";
   const menuTampil: MenuSidebarId = MENU_IZIN_PERAN[peranAktif].includes(
     menuAktif
   )
     ? menuAktif
     : "dashboard";
 
-  const namaDepanAdmin = ambilNamaSapaan(peranAktif, pengaturan.namaAdmin);
+  const namaDepanAdmin = ambilNamaSapaan(pengaturan.namaAdmin);
   const totalSkuPerhatian =
     ringkasanKpi.jumlahSkuHabis + ringkasanKpi.jumlahSkuMenipis;
   const labelPerhatianHero =
@@ -576,44 +610,31 @@ export const App = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {adalahAdmin ? (
-              <>
-                <button
-                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
-                  data-testid="btn-ekspor-excel-dashboard"
-                  disabled={sedangEksporExcel}
-                  onClick={handleEksporSemuaExcel}
-                  type="button"
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-                  <span>
-                    {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
-                  </span>
-                </button>
-
-                <button
-                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white"
-                  onClick={handleBukaModalMutasiDefault}
-                  type="button"
-                >
-                  <ArrowLeftRight className="h-4 w-4 text-[#6E1F2F]" />
-                  <span>Catat Mutasi</span>
-                </button>
-              </>
-            ) : null}
+            <button
+              className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1B1416] transition-colors hover:bg-white disabled:opacity-60"
+              data-testid="btn-ekspor-excel-dashboard"
+              disabled={sedangEksporExcel}
+              onClick={handleEksporSemuaExcel}
+              type="button"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+              <span>
+                {sedangEksporExcel ? "Mengekspor..." : "Ekspor Excel"}
+              </span>
+            </button>
 
             <button
               className="btn-royal-glow inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-white"
-              onClick={handleBukaModalPenjualan}
+              onClick={handleBukaModalMutasiDefault}
               type="button"
             >
-              <ShoppingBag className="h-4 w-4" />
-              <span>Catat Penjualan</span>
+              <ArrowLeftRight className="h-4 w-4" />
+              <span>Catat Mutasi</span>
             </button>
           </div>
         </div>
 
-        <KpiCards kpi={ringkasanKpi} tampilkanNilaiModal={adalahAdmin} />
+        <KpiCards kpi={ringkasanKpi} />
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-7">
@@ -637,7 +658,6 @@ export const App = () => {
     ),
     produk: (
       <StockListPage
-        bisaEditStok={adalahAdmin}
         kataKunci={kataKunci}
         onBukaTambahProduk={handleBukaModalTambahProduk}
         onEksporExcel={handleEksporSemuaExcel}
@@ -655,7 +675,6 @@ export const App = () => {
         mutasiList={state.mutasi}
         onCatatKeluar={handleSimpanKeluar}
         onCatatMasuk={handleSimpanMasuk}
-        onCatatPenjualan={handleSimpanPenjualan}
         produkList={state.produk}
       />
     ),
@@ -669,19 +688,6 @@ export const App = () => {
         onPilihPresetTanggal={handlePilihPresetTanggal}
         onUbahRentangKustom={handleUbahRentangKustom}
         produkList={state.produk}
-      />
-    ),
-    penjualan: (
-      <SalesPage
-        bisaEksporExcel={adalahAdmin}
-        filterTanggal={filterTanggal}
-        kataKunci={kataKunci}
-        namaGudang={pengaturan.namaGudang}
-        onBukaCatatPenjualan={handleBukaModalPenjualan}
-        onEksporExcel={handleEksporSemuaExcel}
-        penjualanList={state.penjualan}
-        sedangEksporExcel={sedangEksporExcel}
-        tampilkanLabaModal={adalahAdmin}
       />
     ),
     peringatan: (
@@ -797,13 +803,6 @@ export const App = () => {
         preset={presetMutasi}
         produkList={state.produk}
         terbuka={modalMutasiBuka}
-      />
-
-      <SaleModal
-        onSimpanPenjualan={handleSimpanPenjualan}
-        onTutup={handleTutupModalPenjualan}
-        produkList={state.produk}
-        terbuka={modalPenjualanBuka}
       />
 
       <AddProductModal

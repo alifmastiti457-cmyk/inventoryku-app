@@ -6,16 +6,13 @@ import {
   buatStateKosong,
   catatBarangKeluar,
   catatBarangMasuk,
-  catatPenjualan,
   filterMutasiStok,
-  filterPenjualan,
   filterProdukStok,
   hapusProduk,
   hitungHargaModalRataRataBaru,
   hitungLaporanPersediaan,
   hitungNilaiPersediaan,
   hitungRingkasanKpi,
-  hitungRingkasanPenjualan,
   hitungTrenStokHarian,
   nolkanSemuaStok,
   restokMassalPeringatan,
@@ -37,7 +34,6 @@ const buatStateMinimal = (): StateInventori => ({
       stok: 10,
       batasStokMinimum: 5,
       hargaModalRataRata: 500_000,
-      hargaJual: 750_000,
       diperbaruiPada: "2026-12-01T08:00:00.000Z",
     },
     {
@@ -49,15 +45,12 @@ const buatStateMinimal = (): StateInventori => ({
       stok: 0,
       batasStokMinimum: 4,
       hargaModalRataRata: 200_000,
-      hargaJual: 350_000,
       diperbaruiPada: "2026-12-01T08:00:00.000Z",
     },
   ],
   mutasi: [],
-  penjualan: [],
   nomorUrutMasuk: 0,
   nomorUrutKeluar: 0,
-  nomorUrutPenjualan: 0,
 });
 
 describe("inventory-engine", () => {
@@ -101,22 +94,22 @@ describe("inventory-engine", () => {
     ).toThrow("Stok Keyboard Mekanikal tidak mencukupi");
   });
 
-  test("catatPenjualan otomatis memotong stok dan menghasilkan mutasi keluar bertipe penjualan", () => {
+  test("catatBarangKeluar untuk distribusi ke toko memotong stok dan memicu peringatan stok menipis", () => {
     const awal = buatStateMinimal();
-    const { state, penjualan, mutasiDibuat } = catatPenjualan(awal, {
-      pelanggan: "PT Maju Jaya",
-      items: [{ produkId: "p-1", jumlah: 6 }],
+    const { state, mutasi } = catatBarangKeluar(awal, {
+      produkId: "p-1",
+      jumlah: 6,
+      alasan: "distribusi_toko",
+      catatan: "Distribusi rutin ke Toko Cabang Utara",
       dibuatPada: "2026-12-12T10:00:00.000Z",
     });
 
     const produk = state.produk.find((item) => item.id === "p-1");
     expect(produk?.stok).toBe(4);
     expect(produk?.hargaModalRataRata).toBe(500_000);
-    expect(penjualan.totalUnit).toBe(6);
-    expect(penjualan.totalPenjualan).toBe(4_500_000);
-    expect(mutasiDibuat.length).toBe(1);
-    expect(mutasiDibuat[0]?.alasan).toBe("penjualan");
-    expect(mutasiDibuat[0]?.penjualanId).toBe(penjualan.id);
+    expect(mutasi.tipe).toBe("keluar");
+    expect(mutasi.alasan).toBe("distribusi_toko");
+    expect(mutasi.totalNilaiModal).toBe(3_000_000);
 
     const peringatan = ambilPeringatanStok(state.produk);
     expect(peringatan.map((item) => item.produk.sku)).toEqual([
@@ -125,6 +118,13 @@ describe("inventory-engine", () => {
     ]);
     expect(peringatan[0]?.status).toBe("habis");
     expect(peringatan[1]?.status).toBe("menipis");
+
+    const filter = buatRentangTanggalDariPreset(
+      "30d",
+      new Date(2026, 11, 13, 12, 0, 0)
+    );
+    const kpi = hitungRingkasanKpi(state, filter);
+    expect(kpi.unitDistribusiTokoPeriode).toBe(6);
   });
 
   test("data seed konsisten, memiliki 30 SKU sembako, dan menyajikan KPI serta tren harian", () => {
@@ -144,6 +144,7 @@ describe("inventory-engine", () => {
     expect(kpi.nilaiPersediaan).toBeGreaterThan(0);
     expect(kpi.barangMasukPeriode).toBeGreaterThan(0);
     expect(kpi.barangKeluarPeriode).toBeGreaterThan(0);
+    expect(kpi.unitDistribusiTokoPeriode).toBeGreaterThan(0);
 
     const tren = hitungTrenStokHarian(seed.mutasi, filter30);
     expect(tren.length).toBe(30);
@@ -205,7 +206,7 @@ describe("inventory-engine", () => {
     expect(totalDariKategori).toBe(laporan.totalNilaiAset);
   });
 
-  test("tambahProdukBaru, ubahBatasStokMinimum, restokMassalPeringatan, dan hitungRingkasanPenjualan", () => {
+  test("tambahProdukBaru, ubahBatasStokMinimum, dan restokMassalPeringatan bekerja konsisten", () => {
     const awal = buatStateMinimal();
     const { state: s1, produk: baru } = tambahProdukBaru(awal, {
       sku: "spk-bt-03",
@@ -215,7 +216,6 @@ describe("inventory-engine", () => {
       stokAwal: 8,
       batasStokMinimum: 5,
       hargaModalAwal: 180_000,
-      hargaJual: 299_000,
     });
 
     expect(baru.sku).toBe("SPK-BT-03");
@@ -233,25 +233,6 @@ describe("inventory-engine", () => {
     expect(mutasiDibuat.length).toBe(2);
     expect(s3.produk.find((item) => item.id === "p-2")?.stok).toBe(8);
     expect(s3.produk.find((item) => item.id === baru.id)?.stok).toBe(20);
-
-    const { state: s4 } = catatPenjualan(s3, {
-      pelanggan: "CV Pelanggan Uji",
-      items: [{ produkId: baru.id, jumlah: 2, hargaJualSatuan: 290_000 }],
-      dibuatPada: "2026-12-13T10:00:00.000Z",
-    });
-
-    const filter = buatRentangTanggalDariPreset(
-      "30d",
-      new Date(2026, 11, 13, 12, 0, 0)
-    );
-    const penjualanList = filterPenjualan(s4.penjualan, {
-      filterTanggal: filter,
-    });
-    const ringkasan = hitungRingkasanPenjualan(penjualanList);
-    expect(ringkasan.jumlahTransaksi).toBe(1);
-    expect(ringkasan.totalOmzet).toBe(580_000);
-    expect(ringkasan.totalHpp).toBe(360_000);
-    expect(ringkasan.totalLabaKotor).toBe(220_000);
   });
 
   test("buatStateKosong dan nolkanSemuaStok mereset seluruh metrik ke 0 tanpa NaN", () => {
@@ -276,7 +257,6 @@ describe("inventory-engine", () => {
     expect(stokNol.produk.length).toBe(seed.produk.length);
     expect(stokNol.produk.every((item) => item.stok === 0)).toBe(true);
     expect(stokNol.mutasi.length).toBe(0);
-    expect(stokNol.penjualan.length).toBe(0);
     expect(hitungNilaiPersediaan(stokNol.produk)).toBe(0);
   });
 });

@@ -257,7 +257,7 @@ export const KpiCards = ({
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/60 pt-3 text-xs">
           <span className="text-slate-500 tabular-nums">
-            {formatAngka(kpi.unitKeluarPenjualanPeriode)} unit penjualan
+            {formatAngka(kpi.unitDistribusiTokoPeriode)} unit ke toko
           </span>
           {renderDeltaBadge(kpi.deltaBarangKeluarPersen, true)}
         </div>

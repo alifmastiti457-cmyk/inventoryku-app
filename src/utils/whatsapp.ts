@@ -1,9 +1,5 @@
-import {
-  formatAngka,
-  formatRupiah,
-  formatWaktuMutasi,
-} from "../domain/formatters";
-import type { Penjualan, PeringatanStok } from "../domain/types";
+import { formatAngka, formatRupiah } from "../domain/formatters";
+import type { PeringatanStok } from "../domain/types";
 
 const REGEX_NON_DIGIT = /\D+/gu;
 
@@ -55,28 +51,5 @@ export const buatPesanPeringatanWhatsApp = (params: {
     ...barisItem,
     "",
     `Estimasi anggaran restok: *${formatRupiah(totalEstimasi)}*`,
-  ].join("\n");
-};
-
-export const buatPesanNotaWhatsApp = (params: {
-  namaGudang: string;
-  penjualan: Penjualan;
-}): string => {
-  const { namaGudang, penjualan } = params;
-  const barisItem = penjualan.items.map(
-    (item, idx) =>
-      `${idx + 1}. ${item.namaProduk} (${formatAngka(item.jumlah)}x @ ${formatRupiah(item.hargaJualSatuan)}) = ${formatRupiah(item.jumlah * item.hargaJualSatuan)}`
-  );
-
-  return [
-    `*NOTA PENJUALAN — ${namaGudang}*`,
-    `No. Nota: ${penjualan.kodeReferensi}`,
-    `Waktu: ${formatWaktuMutasi(penjualan.dibuatPada)}`,
-    `Pelanggan: ${penjualan.pelanggan}`,
-    "",
-    ...barisItem,
-    "",
-    `*Total Pembayaran: ${formatRupiah(penjualan.totalPenjualan)}*`,
-    "Terima kasih telah berbelanja!",
   ].join("\n");
 };

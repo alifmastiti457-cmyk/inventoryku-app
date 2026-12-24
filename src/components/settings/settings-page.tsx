@@ -262,7 +262,7 @@ export const SettingsPage = ({
                 className="mb-1.5 block text-xs font-semibold text-slate-700"
                 htmlFor="set-nama-gudang"
               >
-                Nama Gudang / Toko
+                Nama Gudang
               </label>
               <input
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#6E1F2F] focus:ring-2 focus:ring-[#6E1F2F]/15 focus:outline-none"
@@ -404,8 +404,7 @@ export const SettingsPage = ({
                 <option value="90d">90 Hari Terakhir</option>
               </select>
               <p className="mt-1 text-[11px] text-slate-400">
-                Langsung diterapkan ke Dashboard, Penjualan, dan Laporan saat
-                disimpan
+                Langsung diterapkan ke Dashboard dan Laporan saat disimpan
               </p>
             </div>
           </div>
@@ -436,8 +435,7 @@ export const SettingsPage = ({
             </h2>
             <p className="text-xs text-slate-500">
               Data tersimpan aman di browser ini ({stateInventori.produk.length}{" "}
-              SKU • {stateInventori.mutasi.length} catatan mutasi •{" "}
-              {stateInventori.penjualan.length} nota penjualan)
+              SKU • {stateInventori.mutasi.length} catatan mutasi)
             </p>
           </div>
         </div>
@@ -449,8 +447,8 @@ export const SettingsPage = ({
                 Cadangkan & Ekspor Data
               </p>
               <p className="mt-1 text-xs text-slate-600">
-                Unduh seluruh produk, log mutasi, dan penjualan ke Excel (.xlsx)
-                atau arsip cadangan JSON.
+                Unduh seluruh daftar produk dan log mutasi ke Excel (.xlsx) atau
+                arsip cadangan JSON.
               </p>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -514,7 +512,7 @@ export const SettingsPage = ({
                 Reset Semua ke 0 (Mulai Bersih)
               </p>
               <p className="mt-1 text-xs text-[#59232E]/85">
-                Nolkan seluruh stok, nilai persediaan, mutasi, dan penjualan
+                Nolkan seluruh stok, nilai persediaan, dan riwayat mutasi
                 menjadi 0 agar siap diisi daftar barang milikmu sendiri.
               </p>
             </div>

@@ -3,16 +3,13 @@ import type {
   AlasanBarangKeluar,
   AlasanBarangMasuk,
   FilterTanggal,
-  ItemPenjualan,
   KomposisiKategoriLaporan,
   MutasiStok,
-  Penjualan,
   PeringatanStok,
   PresetRentangTanggal,
   Produk,
   RingkasanKpi,
   RingkasanLaporanPersediaan,
-  RingkasanPenjualan,
   StateInventori,
   StatusStokProduk,
   TipeMutasi,
@@ -29,24 +26,11 @@ export interface InputBarangMasuk {
 }
 
 export interface InputBarangKeluar {
-  alasan: Exclude<AlasanBarangKeluar, "penjualan">;
+  alasan: AlasanBarangKeluar;
   catatan?: string;
   dibuatPada?: string;
   jumlah: number;
   produkId: string;
-}
-
-export interface InputItemPenjualan {
-  hargaJualSatuan?: number;
-  jumlah: number;
-  produkId: string;
-}
-
-export interface InputPenjualan {
-  catatan?: string;
-  dibuatPada?: string;
-  items: InputItemPenjualan[];
-  pelanggan: string;
 }
 
 export interface FilterMutasiOptions {
@@ -58,7 +42,7 @@ export interface FilterMutasiOptions {
 const MS_PER_HARI = 86_400_000;
 
 const buatKodeReferensi = (
-  awalan: "MSK" | "KLR" | "PJL",
+  awalan: "MSK" | "KLR",
   tanggalIso: string,
   nomorUrut: number
 ): string => {
@@ -220,153 +204,6 @@ export const catatBarangKeluar = (
   };
 };
 
-const validasiKebutuhanStokPenjualan = (
-  items: InputItemPenjualan[],
-  petaProduk: Map<string, Produk>
-): void => {
-  const kebutuhanPerProduk = new Map<string, number>();
-  for (const item of items) {
-    validasiJumlahBulatPositif(item.jumlah);
-    const produk = petaProduk.get(item.produkId);
-    if (!produk) {
-      throw new Error("Salah satu produk pada penjualan tidak ditemukan.");
-    }
-    const akumulasi =
-      (kebutuhanPerProduk.get(item.produkId) ?? 0) + item.jumlah;
-    if (akumulasi > produk.stok) {
-      throw new Error(
-        `Stok ${produk.nama} tidak mencukupi untuk penjualan ini. Tersisa ${produk.stok} ${produk.satuan}, dibutuhkan ${akumulasi} ${produk.satuan}.`
-      );
-    }
-    kebutuhanPerProduk.set(item.produkId, akumulasi);
-  }
-};
-
-export const catatPenjualan = (
-  state: StateInventori,
-  input: InputPenjualan
-): {
-  state: StateInventori;
-  penjualan: Penjualan;
-  mutasiDibuat: MutasiStok[];
-} => {
-  if (input.items.length === 0) {
-    throw new Error("Transaksi penjualan harus memiliki minimal satu produk.");
-  }
-
-  const pelangganBersih = input.pelanggan.trim();
-  if (pelangganBersih.length === 0) {
-    throw new Error("Nama pelanggan wajib diisi.");
-  }
-
-  const petaProduk = new Map<string, Produk>();
-  const stokBerjalan = new Map<string, number>();
-  for (const produk of state.produk) {
-    petaProduk.set(produk.id, produk);
-    stokBerjalan.set(produk.id, produk.stok);
-  }
-
-  validasiKebutuhanStokPenjualan(input.items, petaProduk);
-
-  const waktu = input.dibuatPada ?? new Date().toISOString();
-  const nomorPenjualanBaru = state.nomorUrutPenjualan + 1;
-  const kodePenjualan = buatKodeReferensi("PJL", waktu, nomorPenjualanBaru);
-  const penjualanId = buatIdUnik("pjl", nomorPenjualanBaru);
-
-  const itemsTercatat: ItemPenjualan[] = [];
-  const mutasiDibuat: MutasiStok[] = [];
-  const catatanMutasi = input.catatan?.trim()
-    ? `Penjualan ${pelangganBersih} — ${input.catatan.trim()}`
-    : `Penjualan ke ${pelangganBersih}`;
-
-  let totalUnit = 0;
-  let totalPenjualan = 0;
-  let nomorKeluarBerjalan = state.nomorUrutKeluar;
-
-  for (const item of input.items) {
-    const produk = petaProduk.get(item.produkId);
-    if (!produk) {
-      throw new Error("Produk tidak ditemukan.");
-    }
-
-    const stokSebelum = stokBerjalan.get(produk.id) ?? produk.stok;
-    const stokSesudah = stokSebelum - item.jumlah;
-    stokBerjalan.set(produk.id, stokSesudah);
-
-    const hargaJualDipakai =
-      item.hargaJualSatuan !== undefined && item.hargaJualSatuan >= 0
-        ? Math.round(item.hargaJualSatuan)
-        : produk.hargaJual;
-
-    itemsTercatat.push({
-      produkId: produk.id,
-      sku: produk.sku,
-      namaProduk: produk.nama,
-      jumlah: item.jumlah,
-      hargaJualSatuan: hargaJualDipakai,
-      hargaModalSatuan: produk.hargaModalRataRata,
-    });
-
-    totalUnit += item.jumlah;
-    totalPenjualan += hargaJualDipakai * item.jumlah;
-    nomorKeluarBerjalan += 1;
-
-    mutasiDibuat.push({
-      id: buatIdUnik("mut-sale", nomorKeluarBerjalan),
-      kodeReferensi: kodePenjualan,
-      produkId: produk.id,
-      sku: produk.sku,
-      namaProduk: produk.nama,
-      tipe: "keluar",
-      alasan: "penjualan",
-      jumlah: item.jumlah,
-      stokSebelum,
-      stokSesudah,
-      hargaModalSatuan: produk.hargaModalRataRata,
-      totalNilaiModal: produk.hargaModalRataRata * item.jumlah,
-      catatan: catatanMutasi,
-      dibuatPada: waktu,
-      penjualanId,
-    });
-  }
-
-  const penjualanBaru: Penjualan = {
-    id: penjualanId,
-    kodeReferensi: kodePenjualan,
-    pelanggan: pelangganBersih,
-    items: itemsTercatat,
-    totalUnit,
-    totalPenjualan,
-    catatan: input.catatan?.trim() ?? "",
-    dibuatPada: waktu,
-  };
-
-  const produkListBaru = state.produk.map((produk) => {
-    const stokAkhir = stokBerjalan.get(produk.id);
-    if (stokAkhir === undefined || stokAkhir === produk.stok) {
-      return produk;
-    }
-    return {
-      ...produk,
-      stok: stokAkhir,
-      diperbaruiPada: waktu,
-    };
-  });
-
-  return {
-    state: {
-      ...state,
-      produk: produkListBaru,
-      mutasi: [...mutasiDibuat.reverse(), ...state.mutasi],
-      penjualan: [penjualanBaru, ...state.penjualan],
-      nomorUrutKeluar: nomorKeluarBerjalan,
-      nomorUrutPenjualan: nomorPenjualanBaru,
-    },
-    penjualan: penjualanBaru,
-    mutasiDibuat,
-  };
-};
-
 export const hitungNilaiPersediaan = (produkList: Produk[]): number => {
   let total = 0;
   for (const produk of produkList) {
@@ -435,10 +272,10 @@ const hitungVolumeMutasiRentang = (
   mutasiList: MutasiStok[],
   mulaiKey: string,
   selesaiKey: string
-): { masuk: number; keluar: number; keluarPenjualan: number } => {
+): { masuk: number; keluar: number; distribusiToko: number } => {
   let masuk = 0;
   let keluar = 0;
-  let keluarPenjualan = 0;
+  let distribusiToko = 0;
 
   for (const mutasi of mutasiList) {
     const tanggalKey = toDateKey(new Date(mutasi.dibuatPada));
@@ -449,13 +286,13 @@ const hitungVolumeMutasiRentang = (
       masuk += mutasi.jumlah;
     } else {
       keluar += mutasi.jumlah;
-      if (mutasi.alasan === "penjualan") {
-        keluarPenjualan += mutasi.jumlah;
+      if (mutasi.alasan === "distribusi_toko") {
+        distribusiToko += mutasi.jumlah;
       }
     }
   }
 
-  return { masuk, keluar, keluarPenjualan };
+  return { masuk, keluar, distribusiToko };
 };
 
 export const hitungRingkasanKpi = (
@@ -515,7 +352,7 @@ export const hitungRingkasanKpi = (
       periodeSaatIni.keluar,
       periodeSebelumnya.keluar
     ),
-    unitKeluarPenjualanPeriode: periodeSaatIni.keluarPenjualan,
+    unitDistribusiTokoPeriode: periodeSaatIni.distribusiToko,
   };
 };
 
@@ -898,7 +735,6 @@ export const hitungLaporanPersediaan = (
 export interface InputProdukBaru {
   batasStokMinimum: number;
   gambarUrl?: string;
-  hargaJual: number;
   hargaModalAwal: number;
   kategori: string;
   nama: string;
@@ -936,9 +772,6 @@ export const tambahProdukBaru = (
   if (!Number.isFinite(input.hargaModalAwal) || input.hargaModalAwal < 0) {
     throw new Error("Harga modal tidak boleh negatif.");
   }
-  if (!Number.isFinite(input.hargaJual) || input.hargaJual < 0) {
-    throw new Error("Harga jual tidak boleh negatif.");
-  }
 
   const duplikat = state.produk.some(
     (item) => item.sku.toUpperCase() === skuBersih
@@ -960,7 +793,6 @@ export const tambahProdukBaru = (
     stok: 0,
     batasStokMinimum: input.batasStokMinimum,
     hargaModalRataRata: Math.round(input.hargaModalAwal),
-    hargaJual: Math.round(input.hargaJual),
     diperbaruiPada: waktu,
   };
 
@@ -1055,72 +887,11 @@ export const restokMassalPeringatan = (
   };
 };
 
-export const filterPenjualan = (
-  penjualanList: Penjualan[],
-  options: { filterTanggal: FilterTanggal; kataKunci?: string }
-): Penjualan[] => {
-  const { mulaiKey, selesaiKey } = normalisasiRentang(options.filterTanggal);
-  const kueri = (options.kataKunci ?? "").trim().toLowerCase();
-  const hasil: Penjualan[] = [];
-
-  for (const trx of penjualanList) {
-    const tanggalKey = toDateKey(new Date(trx.dibuatPada));
-    if (tanggalKey < mulaiKey || tanggalKey > selesaiKey) {
-      continue;
-    }
-    if (kueri.length > 0) {
-      const cocokPelanggan = trx.pelanggan.toLowerCase().includes(kueri);
-      const cocokRef = trx.kodeReferensi.toLowerCase().includes(kueri);
-      const cocokCatatan = trx.catatan.toLowerCase().includes(kueri);
-      const cocokItem = trx.items.some(
-        (item) =>
-          item.namaProduk.toLowerCase().includes(kueri) ||
-          item.sku.toLowerCase().includes(kueri)
-      );
-      if (!(cocokPelanggan || cocokRef || cocokCatatan || cocokItem)) {
-        continue;
-      }
-    }
-    hasil.push(trx);
-  }
-
-  return hasil.sort(
-    (a, b) =>
-      new Date(b.dibuatPada).getTime() - new Date(a.dibuatPada).getTime()
-  );
-};
-
-export const hitungRingkasanPenjualan = (
-  penjualanTerfilter: Penjualan[]
-): RingkasanPenjualan => {
-  let totalUnitTerjual = 0;
-  let totalOmzet = 0;
-  let totalHpp = 0;
-
-  for (const trx of penjualanTerfilter) {
-    totalUnitTerjual += trx.totalUnit;
-    totalOmzet += trx.totalPenjualan;
-    for (const item of trx.items) {
-      totalHpp += item.hargaModalSatuan * item.jumlah;
-    }
-  }
-
-  return {
-    jumlahTransaksi: penjualanTerfilter.length,
-    totalUnitTerjual,
-    totalOmzet,
-    totalHpp,
-    totalLabaKotor: totalOmzet - totalHpp,
-  };
-};
-
 export const buatStateKosong = (): StateInventori => ({
   produk: [],
   mutasi: [],
-  penjualan: [],
   nomorUrutMasuk: 0,
   nomorUrutKeluar: 0,
-  nomorUrutPenjualan: 0,
 });
 
 export const nolkanSemuaStok = (
@@ -1133,8 +904,6 @@ export const nolkanSemuaStok = (
     diperbaruiPada: waktu,
   })),
   mutasi: [],
-  penjualan: [],
   nomorUrutMasuk: 0,
   nomorUrutKeluar: 0,
-  nomorUrutPenjualan: 0,
 });

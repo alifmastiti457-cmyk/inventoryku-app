@@ -1,5 +1,12 @@
 import type { Html5Qrcode as Html5QrcodeInstance } from "html5-qrcode";
-import { Camera, ImageUp, ScanBarcode, Search, X } from "lucide-react";
+import {
+  Camera,
+  ImageUp,
+  RotateCw,
+  ScanBarcode,
+  Search,
+  X,
+} from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useEscapeKey } from "../../hooks/use-escape-key";
@@ -9,6 +16,50 @@ interface BarcodeScannerModalProps {
   onTutup: () => void;
   terbuka: boolean;
 }
+
+const ambilNamaErrorKamera = (err: unknown): string => {
+  if (err instanceof Error) {
+    return `${err.name} ${err.message}`.toLowerCase();
+  }
+  return String(err ?? "").toLowerCase();
+};
+
+const buatPesanErrorKamera = (err: unknown): string => {
+  const teks = ambilNamaErrorKamera(err);
+  if (
+    teks.includes("notallowederror") ||
+    teks.includes("permissiondenied") ||
+    teks.includes("permission denied")
+  ) {
+    return "Izin kamera ditolak browser. Klik ikon gembok/kamera di bilah alamat → Izinkan Kamera, lalu klik Coba Lagi.";
+  }
+  if (
+    teks.includes("notreadableerror") ||
+    teks.includes("trackstart") ||
+    teks.includes("could not start video source")
+  ) {
+    return "Kamera sedang dipakai aplikasi lain (atau diblokir Privasi Kamera Windows). Tutup aplikasi lain lalu klik Coba Lagi.";
+  }
+  if (
+    teks.includes("notfounderror") ||
+    teks.includes("devicesnotfound") ||
+    teks.includes("kamera tidak ditemukan")
+  ) {
+    return "Kamera tidak terdeteksi di perangkat ini. Pastikan webcam aktif, atau gunakan Upload Foto.";
+  }
+  return "Kamera gagal dibuka. Cek izin kamera browser/Windows, atau gunakan Upload Foto / ketik SKU di bawah.";
+};
+
+const adalahErrorIzinAtauSibuk = (err: unknown): boolean => {
+  const teks = ambilNamaErrorKamera(err);
+  return (
+    teks.includes("notallowederror") ||
+    teks.includes("permissiondenied") ||
+    teks.includes("permission denied") ||
+    teks.includes("notreadableerror") ||
+    teks.includes("trackstart")
+  );
+};
 
 const hentikanScanner = async (
   scanner: Html5QrcodeInstance | null
@@ -30,16 +81,24 @@ const hentikanScanner = async (
   }
 };
 
+const buatKonfigurasiScanner = () => ({
+  fps: 10,
+  qrbox: (lebarView: number, tinggiView: number) => ({
+    width: Math.max(120, Math.min(240, Math.floor(lebarView * 0.72))),
+    height: Math.max(90, Math.min(160, Math.floor(tinggiView * 0.55))),
+  }),
+});
+
 const mulaiKameraTerbaik = async (
   scanner: Html5QrcodeInstance,
   onSukses: (teks: string) => void
 ): Promise<void> => {
+  if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) {
+    throw new Error("INSECURE_CONTEXT");
+  }
+
   const { Html5Qrcode } = await import("html5-qrcode");
-  const config = {
-    fps: 10,
-    qrbox: { width: 240, height: 150 },
-    aspectRatio: 1.5,
-  };
+  const config = buatKonfigurasiScanner();
   const onGagalFrame = () => {
     // Abaikan frame tanpa barcode
   };
@@ -52,8 +111,19 @@ const mulaiKameraTerbaik = async (
       onGagalFrame
     );
     return;
-  } catch {
-    // Fallback ke kamera pertama (mis. webcam laptop Windows)
+  } catch (errEnv) {
+    if (adalahErrorIzinAtauSibuk(errEnv)) {
+      throw errEnv;
+    }
+  }
+
+  try {
+    await scanner.start({ facingMode: "user" }, config, onSukses, onGagalFrame);
+    return;
+  } catch (errUser) {
+    if (adalahErrorIzinAtauSibuk(errUser)) {
+      throw errUser;
+    }
   }
 
   const daftarKamera = await Html5Qrcode.getCameras();
@@ -75,7 +145,9 @@ export const BarcodeScannerModal = ({
   const [pesanKamera, setPesanKamera] = useState("Menyalakan kamera...");
   const [sedangScanFoto, setSedangScanFoto] = useState(false);
   const [kodeManual, setKodeManual] = useState("");
+  const [percobaanKamera, setPercobaanKamera] = useState(0);
   const scannerRef = useRef<Html5QrcodeInstance | null>(null);
+  const cleanupPromiseRef = useRef<Promise<void>>(Promise.resolve());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const readerId = useId().replaceAll(":", "-");
   const elemenReaderId = `inventoriku-reader-${readerId}`;
@@ -83,7 +155,7 @@ export const BarcodeScannerModal = ({
   useEscapeKey(terbuka, onTutup);
 
   useEffect(() => {
-    if (!terbuka) {
+    if (!terbuka || percobaanKamera < 0) {
       return;
     }
 
@@ -95,7 +167,20 @@ export const BarcodeScannerModal = ({
     setPesanKamera("Menyalakan kamera...");
 
     const jalankan = async () => {
+      await cleanupPromiseRef.current;
+      if (!aktif) {
+        return;
+      }
+
       try {
+        if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) {
+          setStatusKamera("error");
+          setPesanKamera(
+            "Kamera hanya bisa dibuka lewat link HTTPS (https://inventoryku-app.wni.workers.dev) atau localhost, bukan file offline. Gunakan Upload Foto atau ketik SKU."
+          );
+          return;
+        }
+
         const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
           "html5-qrcode"
         );
@@ -133,26 +218,28 @@ export const BarcodeScannerModal = ({
         }
 
         setStatusKamera("aktif");
-        setPesanKamera("Arahkan kamera ke barcode produk atau QR nota...");
-      } catch {
+        setPesanKamera("Arahkan kamera ke barcode atau QR produk...");
+      } catch (err) {
         if (aktif) {
           setStatusKamera("error");
-          setPesanKamera(
-            "Kamera tidak tersedia atau izin ditolak. Gunakan Upload Foto Barcode atau ketik SKU di bawah."
-          );
+          setPesanKamera(buatPesanErrorKamera(err));
         }
       }
     };
 
-    jalankan();
+    void jalankan();
 
     return () => {
       aktif = false;
       const instance = scannerRef.current;
       scannerRef.current = null;
-      hentikanScanner(instance);
+      cleanupPromiseRef.current = hentikanScanner(instance);
     };
-  }, [terbuka, elemenReaderId, onHasilScan, onTutup]);
+  }, [terbuka, percobaanKamera, elemenReaderId, onHasilScan, onTutup]);
+
+  const handleCobaLagiKamera = useCallback(() => {
+    setPercobaanKamera((prev) => prev + 1);
+  }, []);
 
   const handleUbahKodeManual = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -255,7 +342,7 @@ export const BarcodeScannerModal = ({
                 className="text-base font-bold text-[#1B1416]"
                 id="judul-modal-scanner"
               >
-                Scan Barcode & QR Nota
+                Scan Barcode & QR Produk
               </h2>
               <p className="text-xs text-[#6D625D]">
                 Kamera langsung, upload foto barcode, atau ketik SKU
@@ -280,9 +367,19 @@ export const BarcodeScannerModal = ({
             />
 
             {statusKamera === "aktif" ? null : (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#1B1416]/85 px-6 text-center text-[#F8F5F0]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#1B1416]/85 px-6 text-center text-[#F8F5F0]">
                 <Camera className="h-7 w-7 text-[#EDE6DD]/75" />
                 <p className="mt-2 text-xs text-[#EDE6DD]/85">{pesanKamera}</p>
+                {statusKamera === "error" ? (
+                  <button
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                    onClick={handleCobaLagiKamera}
+                    type="button"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span>Coba Lagi</span>
+                  </button>
+                ) : null}
               </div>
             )}
           </div>
@@ -319,7 +416,7 @@ export const BarcodeScannerModal = ({
               <input
                 className="w-full rounded-xl border border-[#DFD4C8] bg-white py-2 pr-3 pl-9 text-xs text-[#1B1416] placeholder:text-[#786D68] focus:border-[#6E1F2F] focus:outline-none"
                 onChange={handleUbahKodeManual}
-                placeholder="Atau ketik SKU / No. Nota (mis. SMB-BRS-5KG)"
+                placeholder="Atau ketik SKU / kode produk (mis. SMB-BRS-5KG)"
                 type="text"
                 value={kodeManual}
               />

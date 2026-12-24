@@ -518,7 +518,7 @@ export const LowStockPage = ({
             <span className="text-sm font-medium text-[#EDE6DD]/75">SKU</span>
           </p>
           <p className="mt-2 text-xs text-[#EDE6DD]/75">
-            Saldo stok 0 unit dan tidak bisa dijual sebelum direstok
+            Saldo stok 0 unit dan tidak bisa didistribusikan sebelum direstok
           </p>
         </article>
 
